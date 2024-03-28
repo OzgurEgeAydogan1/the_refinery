@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+<xacro:property name="M_PI" value="3.1415926535897931"/>
+
+<xacro:property name="CHASSIS_MASS" value="5.0"/>
+<xacro:property name="CHASSIS_X" value="0.5"/>
+<xacro:property name="CHASSIS_Y" value="0.4"/>
+<xacro:property name="CHASSIS_Z" value="0.3"/>
+
+<xacro:property name="LEN_HIP" value="0.2"/>
+<xacro:property name="DIA_HIP" value="0.12"/>
+<xacro:property name="LEN_UPPER_LEG" value="0.5"/>
+<xacro:property name="DIA_UPPER_LEG" value="0.12"/>
+<xacro:property name="LEN_LOWER_LEG" value="0.5"/>
+<xacro:property name="DIA_LOWER_LEG" value="0.08"/>
+<xacro:property name="THICK_WHEEL" value="0.03"/>
+<xacro:property name="DIA_WHEEL" value="0.4"/>
+<xacro:property name="MASS_WHEEL" value="0.5"/>
+
+<xacro:property name="MOTOR_VEL_LIM" value="${2*M_PI*10}"/>
+<xacro:property name="MOTOR_EFF_LIM" value="20"/>
+<xacro:property name="JOINT_DAMPING" value="1e-4"/>
+<xacro:property name="JOINT_FRICTION" value="0.05"/>
+
+</robot>

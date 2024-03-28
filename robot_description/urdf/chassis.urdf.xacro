@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+<xacro:macro name="__chassis"
+             params="**inertial **geometry">
+    <link name="chassis_link">
+        <inertial>
+            <xacro:insert_block name="inertial"/>
+        </inertial>
+        <visual>
+            <xacro:insert_block name="geometry"/>
+        </visual>
+        <collision>
+            <xacro:insert_block name="geometry"/>
+        </collision>
+    </link>
+
+    <joint name="chassis_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="chassis_link"/>
+    </joint>
+</xacro:macro>
+
+<xacro:macro name="chassis">
+    <xacro:__chassis>
+        <inertial>
+            <mass value="${CHASSIS_MASS}"/>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <inertia ixx="${CHASSIS_MASS * (CHASSIS_Y**2 + CHASSIS_Z**2) / 12}"
+                     iyy="${CHASSIS_MASS * (CHASSIS_X**2 + CHASSIS_Z**2) / 12}"
+                     izz="${CHASSIS_MASS * (CHASSIS_X**2 + CHASSIS_Y**2) / 12}"
+                     ixy="0" ixz="0" iyz="0"/>
+        </inertial>
+        <geometry>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <box size="${CHASSIS_X} ${CHASSIS_Y} ${CHASSIS_Z}"/>
+            </geometry>
+        </geometry>
+    </xacro:__chassis>
+</xacro:macro>
+
+</robot>
