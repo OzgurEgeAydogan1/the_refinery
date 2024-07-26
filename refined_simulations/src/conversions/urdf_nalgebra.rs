@@ -106,6 +106,7 @@ mod tests {
     }
     */
 
+    #[test]
     fn test_point_conversion_f64() {
         let urdf_v = urdf_rs::Vec3([10.0, -5.0, 73.0]);
         let na_pt : na::Point3::<f64> = point_urdf_to_na(urdf_v);
