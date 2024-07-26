@@ -1,8 +1,10 @@
-use urdf_rs::Inertial;
+use nalgebra::RealField;
 use nalgebra as na;
+use rapier3d::na::IsometryMatrix3;
 
 use crate::conversions;
-use crate::maths::lie::skew;
+use crate::maths;
+use crate::maths::lie::*;
 
 use simba::scalar::SupersetOf;
 
@@ -17,7 +19,7 @@ impl<T: na::SimdRealField> Inertia<T> where T::Element: na::SimdRealField, T: Co
 {
     pub fn from_matrix_mass_pose(i33: na::Matrix3<T>, mass: T, iso: na::IsometryMatrix3<T>) -> Self
     {
-        let skew_t = skew(iso.translation.vector);
+        let skew_t = maths::skew(iso.translation.vector);
         let m_skew_t = skew_t * mass;
         let i33_origin = iso.rotation * i33 * iso.rotation.transpose() - skew_t.pow(2) * mass;
         let m = na::Matrix3::identity() * mass;
@@ -40,29 +42,8 @@ impl<T: na::SimdRealField> Inertia<T> where T::Element: na::SimdRealField, T: Co
     }
 }
 
-impl<T: na::SimdRealField> Mul for Inertia<T> where T::Element: na::SimdRealField, T: Copy
-{
-    type Output = Self;
-    
-}
-
-pub fn transform_generalised_inertia_iso<T>(
-    inertia : na::Matrix6<T>, _iso : na::IsometryMatrix3<T>) -> na::Matrix6<T>
-    where T: na::SimdRealField
-{
-    let adjoint = na::Matrix6::<T>::identity();
-    transform_generalised_inertia(inertia, adjoint)
-}
-
-pub fn transform_generalised_inertia<T>(
-    inertia : na::Matrix6<T>, adjoint : na::Matrix6<T>) -> na::Matrix6<T>
-    where T: na::SimdRealField
-{
-    adjoint.clone() * inertia * adjoint.transpose()
-}
-
-pub fn make_generalised_inertia_from_urdf<T: na::SimdRealField>(inertial : &Inertial) -> na::Matrix6<T>
-    where T::Element: na::SimdRealField, f64: SupersetOf<T>, T: Copy
+pub fn make_generalised_inertia_from_urdf<T: na::SimdRealField>(inertial : &urdf_rs::Inertial) -> Inertia<T>
+    where T::Element: na::SimdRealField, f64: SupersetOf<T>, T: Copy, T: RealField
 {
     let mut i_66 = na::Matrix6::<T>::zeros();
     let inertia = &inertial.inertia;
@@ -76,7 +57,28 @@ pub fn make_generalised_inertia_from_urdf<T: na::SimdRealField>(inertial : &Iner
     let mass : na::Matrix3<T> = na::convert(mass_64);
     i_66.fixed_view_mut::<3, 3>(3, 3).copy_from(&mass);
     let iso = conversions::pose_urdf_to_na::<T>(&inertial.origin);
-    transform_generalised_inertia_iso(i_66, iso)
+    let iso_se3 = SE3::from_iso(iso);
+    let adj = SE3Adjoint::from(iso_se3);
+    let mut inertia = Inertia::<T> {
+        data: i_66,
+        inertia_at_com: i_33,
+        mass: na::convert(inertial.mass.value),
+        com_offset_from_origin: iso
+    };
+    inertia.apply_inplace(adj);
+    inertia
+}
+
+impl<T: na::SimdRealField> SE3Space<na::Matrix6<T>, T> for Inertia<T>
+    where T::Element: na::SimdRealField, T: Copy, T: na::RealField
+{
+    fn get_val(&self) -> na::Matrix6<T> {
+        self.data
+    }
+
+    fn set_val(&mut self, val: na::Matrix6<T>) {
+        self.data = val;
+    }
 }
 
 #[cfg(test)]
