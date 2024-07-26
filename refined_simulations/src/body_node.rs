@@ -56,7 +56,7 @@ impl BodyNode {
         node
     }
 
-    pub fn get_engine_props(&self) -> &BodyNodeEngineProperties {
+    fn get_engine_props(&self) -> &BodyNodeEngineProperties {
         &self.engine_props
     }
 

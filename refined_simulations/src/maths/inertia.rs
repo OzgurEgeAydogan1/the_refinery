@@ -13,7 +13,7 @@ pub fn transform_generalised_inertia<T>(
 }
 
 pub fn make_generalised_inertia_from_urdf<T: na::SimdRealField>(inertial : &Inertial) -> na::Matrix6<T>
-    where T::Element: na::SimdRealField, f64: SupersetOf<T>
+    where T::Element: na::SimdRealField, f64: SupersetOf<T>, T: Copy
 {
     let mut i_66 = na::Matrix6::<T>::zeros();
     let inertia = &inertial.inertia;
@@ -26,6 +26,6 @@ pub fn make_generalised_inertia_from_urdf<T: na::SimdRealField>(inertial : &Iner
     let mass_64 : na::Matrix3<f64> = na::Matrix3::from_diagonal_element(inertial.mass.value);
     let mass : na::Matrix3<T> = na::convert(mass_64);
     i_66.fixed_view_mut::<3, 3>(3, 3).copy_from(&mass);
-    let iso = conversions::urdf_pose_to_na::<T>(&inertial.origin);
+    let iso = conversions::pose_urdf_to_na::<T>(&inertial.origin);
     transform_generalised_inertia(i_66, iso)
 }
