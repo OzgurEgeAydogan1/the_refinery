@@ -1,7 +1,8 @@
 use rapier3d::prelude::*;
 extern crate nalgebra as na;
-
-use crate::maths::make_generalised_inertia_from_urdf;
+use sophus::lie as lie;
+/*
+use crate::inertia::make_generalised_inertia_from_urdf;
 
 struct BodyNodeEngineProperties {
     rbd_handles: Vec<RigidBodyHandle>,
@@ -45,6 +46,7 @@ impl BodyNodeEngineProperties {
 pub struct BodyNode {
     engine_props: BodyNodeEngineProperties,
     inertia : na::Matrix6<f32>,
+    pose : lie::Isometry3<f32, 1>,
 }
 
 impl BodyNode {
@@ -68,3 +70,4 @@ impl BodyNode {
         self.inertia.fixed_view::<3, 3>(0, 0).into()
     }
 }
+*/

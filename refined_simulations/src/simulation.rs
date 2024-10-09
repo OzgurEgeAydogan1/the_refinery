@@ -1,3 +1,4 @@
+/*
 use rapier3d::prelude::*;
 
 use crate::skeleton::Skeleton;
@@ -73,3 +74,4 @@ impl World {
         // TODO
     }
 }
+*/

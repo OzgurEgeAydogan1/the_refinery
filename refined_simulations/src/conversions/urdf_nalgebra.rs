@@ -56,7 +56,7 @@ mod tests {
     use all_asserts::*;
 
     #[test]
-    fn test_vector_conversion_f64() {
+    fn vector_conversion_f64() {
         let urdf_v = urdf_rs::Vec3([10.0, -5.0, 73.0]);
         let na_vec : na::Vector3::<f64> = vector_urdf_to_na(urdf_v);
         assert_eq!(na_vec.x, urdf_v[0]);
@@ -68,7 +68,7 @@ mod tests {
     } 
 
     #[test]
-    fn test_vector_conversion_f32() {
+    fn vector_conversion_f32() {
         let urdf_v = urdf_rs::Vec3([-1000.0, 0.23415789, 123945.3]);
         let na_vec : na::Vector3::<f32> = vector_urdf_to_na(urdf_v);
         assert_eq!(na_vec.x, urdf_v[0] as f32);
@@ -83,7 +83,7 @@ mod tests {
     }
 
     #[test]
-    fn test_vector_conversion_f32_limit() {
+    fn vector_conversion_f32_limit() {
         let urdf_v = urdf_rs::Vec3([f32::MAX as f64, 0.0, 0.0]);
         let na_vec : na::Vector3::<f32> = vector_urdf_to_na(urdf_v);
         assert_eq!(na_vec.x as f64, urdf_v[0]);
@@ -97,7 +97,7 @@ mod tests {
     /*
     // Actually we don't overflow into infinity!
     #[test]
-    fn test_vector_conversion_f32_overflow() {
+    fn vector_conversion_f32_overflow() {
         let urdf_v = urdf_rs::Vec3([0.2134, f32::MAX as f64 + 1.0, -f64::MAX]);
         let na_vec : na::Vector3::<f32> = vector_urdf_to_na(urdf_v);
         assert_eq!(na_vec.x, urdf_v[0] as f32);
@@ -107,7 +107,7 @@ mod tests {
     */
 
     #[test]
-    fn test_point_conversion_f64() {
+    fn point_conversion_f64() {
         let urdf_v = urdf_rs::Vec3([10.0, -5.0, 73.0]);
         let na_pt : na::Point3::<f64> = point_urdf_to_na(urdf_v);
         assert_eq!(na_pt.x, urdf_v[0]);
@@ -119,7 +119,7 @@ mod tests {
     } 
 
     #[test]
-    fn test_point_conversion_f32() {
+    fn point_conversion_f32() {
         let urdf_v = urdf_rs::Vec3([-1000.0, 0.23415789, 123945.3]);
         let na_pt : na::Point3::<f32> = point_urdf_to_na(urdf_v);
         assert_eq!(na_pt.x, urdf_v[0] as f32);
@@ -134,7 +134,7 @@ mod tests {
     }
 
     #[test]
-    fn test_point_conversion_f32_limit() {
+    fn point_conversion_f32_limit() {
         let urdf_v = urdf_rs::Vec3([f32::MAX as f64, 0.0, 0.0]);
         let na_pt : na::Point3::<f32> = point_urdf_to_na(urdf_v);
         assert_eq!(na_pt.x as f64, urdf_v[0]);
@@ -146,7 +146,7 @@ mod tests {
     }
 
     #[test]
-    fn test_pose_conversion_f64() {
+    fn pose_conversion_f64() {
         let urdf_pose = urdf_rs::Pose {
             xyz: urdf_rs::Vec3([0.45, 1895.0541, 4.01234]),
             rpy: urdf_rs::Vec3([0.123, 0.816, -1.13]),
@@ -162,7 +162,7 @@ mod tests {
     }
 
     #[test]
-    fn test_pose_conversion_f32() {
+    fn pose_conversion_f32() {
         let urdf_pose = urdf_rs::Pose {
             xyz: urdf_rs::Vec3([0.45, 1895.0541, 4.01234]),
             rpy: urdf_rs::Vec3([0.123, 0.816, -1.13]),

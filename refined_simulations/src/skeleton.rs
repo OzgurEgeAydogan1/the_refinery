@@ -1,3 +1,4 @@
+/*
 use crate::body_node::BodyNode;
 
 pub struct Skeleton {
@@ -46,3 +47,4 @@ impl Default for Skeleton {
         }
     }
 }
+*/
