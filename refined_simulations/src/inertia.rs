@@ -1,10 +1,12 @@
 use nalgebra as na;
+use sophus::eframe::glow::MAX_WIDTH;
 use sophus::prelude::IsTranslationProductGroup;
 extern crate rand;
 
 use refined_core as core;
 use core::conversions as conversions;
 use core::{REAL, RIsometry, RRotation, RVector3, RMatrix3, RMatrix6};
+use std::fmt::{format, Display};
 use conversions::FromUrdf;
 
 use rand::Rng;
@@ -16,7 +18,7 @@ pub struct Inertia {
 }
 
 impl Inertia {
-    fn new_random() -> Inertia {
+    pub(crate) fn new_random() -> Inertia {
         let mut rng = rand::thread_rng();
         let ixx : REAL = rng.random();
         let iyy : REAL = rng.random();
@@ -30,6 +32,26 @@ impl Inertia {
                                    ixy, iyy, iyz,
                                    ixz, iyz, izz)
         }
+    }
+}
+
+impl Display for Inertia {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let strings: Vec<Vec<String>> = (0..3).map(|i| {
+            (0..3).map(|j| self.data[(i, j)].to_string()).collect()
+        }).collect();
+
+        let max_width = strings.iter().flatten().map(|s| s.len()).max().unwrap_or(0);
+
+        let mut formatted_matrix = String::new();
+        for row in strings {
+            let formatted_row: Vec<String> = row.iter()
+                .map(|s| format!("{:>width$}", s, width=max_width))
+                .collect();
+            formatted_matrix.push_str(&formatted_row.join(", "));
+            formatted_matrix.push('\n');
+        }
+        write!(f, "{}", formatted_matrix)
     }
 }
 
@@ -83,12 +105,22 @@ impl GeneralisedInertia
         inertia
     }
 
-    fn new_random_at_com() -> Self {
+    pub(crate) fn new_random_at_com() -> Self {
         let mut rng = rand::thread_rng();
         let mass : REAL = rng.random();
 
         let i33 = Inertia::new_random();
         Self::from_inertia_and_mass(&i33, mass)
+    }
+}
+
+impl Display for GeneralisedInertia {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut formatted_string = String::new();
+        formatted_string.push_str("Inertia:\n");
+        formatted_string.push_str(&core::formatting::indent_lines(&self.get_inertia_33().to_string(), 2));
+        formatted_string.push_str(&format!("Mass: {}\n", self.mass));
+        write!(f, "{}", formatted_string)
     }
 }
 

@@ -1,6 +1,8 @@
+use std::fmt::Display;
+
 use rapier3d::prelude::*;
 extern crate nalgebra as na;
-use refined_core::{conversions::FromUrdf, impl_from_urdf, RIsometry, REAL};
+use refined_core::{conversions::FromUrdf, formatting::indent_lines, impl_from_urdf, RIsometry, REAL};
 
 use crate::inertia::{GeneralisedInertia, Inertia};
 
@@ -47,10 +49,21 @@ pub struct BodyNode {
     engine_props: BodyNodeEngineProperties,
     inertia : GeneralisedInertia,
     pose : RIsometry,
-    com : RIsometry
+    com : RIsometry,
+    name : String
 }
 
 impl BodyNode {
+    pub fn new(name : String) -> Self {
+        BodyNode {
+            engine_props: BodyNodeEngineProperties::new_empty(),
+            inertia: GeneralisedInertia::new_random_at_com(),
+            pose : RIsometry::identity(),
+            com: RIsometry::identity(),
+            name: name
+        }
+    }
+
     pub fn get_inertia_ref(&self) -> &GeneralisedInertia {
         &self.inertia
     }
@@ -74,5 +87,15 @@ impl_from_urdf!(urdf_rs::Link, BodyNode, |link : &urdf_rs::Link| {
         inertia : (&link.inertial).into(),
         pose : RIsometry::identity(),
         com : RIsometry::from_urdf(&link.inertial.origin),
+        name : link.name.clone()
     }
 });
+
+impl Display for BodyNode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let name_str = format!("{} (BodyNode):\n", self.name);
+        let inertia_str = format!("{}", self.inertia.to_string());
+        let pose_str = format!("Pose: {}\n", self.pose);
+        write!(f, "{}{}{}", name_str, &indent_lines(&inertia_str, 2), &indent_lines(&pose_str, 2))
+    }
+}
