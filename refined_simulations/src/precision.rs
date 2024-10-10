@@ -1,1 +1,0 @@
-pub(crate) type REAL = f64;

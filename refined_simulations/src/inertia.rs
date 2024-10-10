@@ -1,14 +1,18 @@
-extern crate nalgebra as na;
-use sophus::lie as lie;
+use nalgebra as na;
 use sophus::prelude::IsTranslationProductGroup;
 extern crate rand;
 
-use crate::precision::REAL;
+use refined_core as core;
+use core::conversions as conversions;
+use core::{REAL, RIsometry, RRotation, RVector3, RMatrix3, RMatrix6};
+use conversions::FromUrdf;
 
 use rand::Rng;
 
-pub(crate) struct Inertia {
-    data: na::Matrix3<REAL>,
+
+#[derive(Clone, Copy, Debug)]
+pub struct Inertia {
+    data: RMatrix3,
 }
 
 impl Inertia {
@@ -22,51 +26,56 @@ impl Inertia {
         let iyz : REAL = rng.random::<REAL>() * 2e-3 - 1e-3;
 
         Inertia {
-            data: na::Matrix3::new(ixx, ixy, ixz,
+            data: RMatrix3::new(ixx, ixy, ixz,
                                    ixy, iyy, iyz,
                                    ixz, iyz, izz)
         }
     }
 }
 
-pub(crate) struct GeneralisedInertia {
-    data: na::Matrix6<REAL>,
+#[derive(Clone, Copy, Debug)]
+pub struct GeneralisedInertia {
+    data: RMatrix6,
     mass: REAL,
 }
 
 impl GeneralisedInertia
 {
-    fn get_inertia_33(&self) -> Inertia {
+    pub fn get_inertia_33(&self) -> Inertia {
         Inertia {
             data: self.data.fixed_view::<3, 3>(0, 0).into(),
         }
     }
 
-    fn from_inertia_and_mass(i33 : &Inertia, mass : REAL) -> Self {
+    pub fn get_mass(&self) -> REAL {
+        self.mass
+    }
+
+    pub fn from_inertia_and_mass(i33 : &Inertia, mass : REAL) -> Self {
         let mut inertia = GeneralisedInertia {
-            data : na::Matrix6::zeros(),
+            data : RMatrix6::zeros(),
             mass : mass,
         };
-        let mass_matrix = na::Matrix3::from_diagonal_element(mass);
+        let mass_matrix = RMatrix3::from_diagonal_element(mass);
         inertia.data.fixed_view_mut::<3, 3>(0, 0).copy_from(&i33.data);
         inertia.data.fixed_view_mut::<3, 3>(3, 3).copy_from(&mass_matrix);
         inertia
     }
 
-    fn from_inertia_mass_and_transform(i33: &Inertia, mass: REAL, com: &lie::Isometry3<REAL, 1>) -> Self {
+    pub fn from_inertia_mass_and_transform(i33: &Inertia, mass: REAL, com: &RIsometry) -> Self {
         // Equations from: http://www.cs.cmu.edu/~junggon/tools/liegroupdynamics.pdf
         let mut inertia = GeneralisedInertia {
-            data : na::Matrix6::zeros(),
+            data : RMatrix6::zeros(),
             mass : mass,
         };
-        let rot : na::Matrix3<REAL> = com.rotation().matrix();
+        let rot : RMatrix3 = com.rotation().matrix();
         // Slight abuse of notation here, but the functionality is identitcal
-        let skew_p : na::Matrix3<REAL> = lie::Rotation3::<REAL,1>::hat(&com.translation());
-        let top_left : na::Matrix3<REAL> =
+        let skew_p : RMatrix3 = RRotation::hat(&com.translation());
+        let top_left : RMatrix3 =
             rot * i33.data * rot.transpose() + mass * skew_p.transpose() * skew_p;
-        let top_right : na::Matrix3<REAL> = mass * skew_p;
-        let bot_left : na::Matrix3<REAL> = mass * skew_p.transpose();
-        let bot_right : na::Matrix3<REAL> = na::Matrix3::from_diagonal_element(mass);
+        let top_right : RMatrix3 = mass * skew_p;
+        let bot_left : RMatrix3 = mass * skew_p.transpose();
+        let bot_right : RMatrix3 = RMatrix3::from_diagonal_element(mass);
         inertia.data.fixed_view_mut::<3, 3>(0, 0).copy_from(&top_left);
         inertia.data.fixed_view_mut::<3, 3>(0, 3).copy_from(&top_right);
         inertia.data.fixed_view_mut::<3, 3>(3, 0).copy_from(&bot_left);
@@ -87,7 +96,7 @@ pub(crate) trait CanTransformGeneralisedInertia {
     fn act(&self, other : &GeneralisedInertia) -> GeneralisedInertia;
 }
 
-impl CanTransformGeneralisedInertia for lie::Isometry3<REAL, 1>
+impl CanTransformGeneralisedInertia for RIsometry
 {
     fn act(&self, other : &GeneralisedInertia) -> GeneralisedInertia {
         let adj : na::Matrix6<REAL> = self.adj().into();
@@ -100,6 +109,21 @@ impl CanTransformGeneralisedInertia for lie::Isometry3<REAL, 1>
         }
     }
 }
+
+core::impl_from_urdf!(urdf_rs::Inertia, Inertia, |urdf_member: &urdf_rs::Inertia| {
+    Inertia {
+        data: RMatrix3::new(urdf_member.ixx, urdf_member.ixy, urdf_member.ixz,
+                                urdf_member.ixy, urdf_member.iyy, urdf_member.iyz,
+                                urdf_member.ixz, urdf_member.iyz, urdf_member.izz),
+    }
+});
+
+core::impl_from_urdf!(urdf_rs::Inertial, GeneralisedInertia, |urdf_member : &urdf_rs::Inertial| {
+    let i33 : Inertia = (&urdf_member.inertia).into();
+    let mass : REAL = urdf_member.mass.value;
+    let com : RIsometry = RIsometry::from_urdf(&urdf_member.origin);
+    Self::from_inertia_mass_and_transform(&i33, mass, &com)
+});
 
 #[cfg(test)]
 mod tests {
@@ -119,9 +143,9 @@ mod tests {
     #[test]
     fn transform() {
         let i66 = GeneralisedInertia::new_random_at_com();
-        let trans : na::Vector3<REAL> = na::Vector3::new(0.2, 0.4, -0.8);
-        let rot = lie::Rotation3::exp(&na::Vector3::new(0.1, -0.3, 0.2));
-        let com_tf = lie::Isometry3::<REAL, 1>::from_translation_and_rotation(&trans, &rot);
+        let trans : RVector3 = RVector3::new(0.2, 0.4, -0.8);
+        let rot = RRotation::exp(&RVector3::new(0.1, -0.3, 0.2));
+        let com_tf = RIsometry::from_translation_and_rotation(&trans, &rot);
 
         let i66_constructed = GeneralisedInertia::from_inertia_mass_and_transform(
             &i66.get_inertia_33(), i66.mass, &com_tf);
@@ -130,18 +154,18 @@ mod tests {
         // Top left
         assert_near!(i66_constructed.data.fixed_view::<3, 3>(0, 0).clone_owned(),
                      i66_transformed.data.fixed_view::<3, 3>(0, 0).clone_owned(),
-                     na::Matrix3::from_element(1e-6));
+                     RMatrix3::from_element(1e-6));
         // Top right
         assert_near!(i66_constructed.data.fixed_view::<3, 3>(0, 3).clone_owned(),
                      i66_transformed.data.fixed_view::<3, 3>(0, 3).clone_owned(),
-                     na::Matrix3::from_element(1e-6));
+                     RMatrix3::from_element(1e-6));
         // Bot left
         assert_near!(i66_constructed.data.fixed_view::<3, 3>(3, 0).clone_owned(),
                      i66_transformed.data.fixed_view::<3, 3>(3, 0).clone_owned(),
-                     na::Matrix3::from_element(1e-6));
+                     RMatrix3::from_element(1e-6));
         // Bot right
         assert_near!(i66_constructed.data.fixed_view::<3, 3>(3, 3).clone_owned(),
                      i66_transformed.data.fixed_view::<3, 3>(3, 3).clone_owned(),
-                     na::Matrix3::from_element(1e-6));
+                     RMatrix3::from_element(1e-6));
     }
 }

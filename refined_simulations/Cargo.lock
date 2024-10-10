@@ -3400,6 +3400,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "refined_core"
+version = "0.1.0"
+dependencies = [
+ "nalgebra 0.33.0",
+ "simba 0.9.0",
+ "sophus",
+ "urdf-rs",
+]
+
+[[package]]
 name = "refined_simulations"
 version = "0.1.0"
 dependencies = [
@@ -3409,6 +3419,7 @@ dependencies = [
  "nalgebra 0.33.0",
  "rand 0.9.0-alpha.2",
  "rapier3d",
+ "refined_core",
  "simba 0.9.0",
  "sophus",
  "urdf-rs",

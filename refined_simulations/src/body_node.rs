@@ -1,8 +1,8 @@
 use rapier3d::prelude::*;
 extern crate nalgebra as na;
-use sophus::lie as lie;
-/*
-use crate::inertia::make_generalised_inertia_from_urdf;
+use refined_core::{conversions::FromUrdf, impl_from_urdf, RIsometry, REAL};
+
+use crate::inertia::{GeneralisedInertia, Inertia};
 
 struct BodyNodeEngineProperties {
     rbd_handles: Vec<RigidBodyHandle>,
@@ -26,11 +26,6 @@ impl BodyNodeEngineProperties {
         props
     }
 
-    pub fn new_from_urdf(link : &urdf_rs::Link) -> Self {
-        let mut props = BodyNodeEngineProperties::new_empty();
-        props
-    }
-
     pub fn get_body_handle(&self, idx : usize) -> Option<RigidBodyHandle> {
         if idx > self.num_rbds {
             return None;
@@ -43,31 +38,41 @@ impl BodyNodeEngineProperties {
     }
 }
 
+impl_from_urdf!(urdf_rs::Link, BodyNodeEngineProperties, |_urdf| {
+    let props = BodyNodeEngineProperties::new_empty();
+    props
+});
+
 pub struct BodyNode {
     engine_props: BodyNodeEngineProperties,
-    inertia : na::Matrix6<f32>,
-    pose : lie::Isometry3<f32, 1>,
+    inertia : GeneralisedInertia,
+    pose : RIsometry,
+    com : RIsometry
 }
 
 impl BodyNode {
-    pub fn new_from_urdf(link : &urdf_rs::Link) -> Self {
-        let node = BodyNode {
-            engine_props : BodyNodeEngineProperties::new_from_urdf(&link),
-            inertia : make_generalised_inertia_from_urdf(&link.inertial),
-        };
-        node
+    pub fn get_inertia_ref(&self) -> &GeneralisedInertia {
+        &self.inertia
     }
 
-    fn get_engine_props(&self) -> &BodyNodeEngineProperties {
-        &self.engine_props
-    }
-
-    pub fn get_inertia(&self) -> na::Matrix6<f32> {
+    pub fn get_inertia(&self) -> GeneralisedInertia {
         self.inertia
     }
 
-    pub fn get_inertia_33(&self) -> na::Matrix3<f32> {
-        self.inertia.fixed_view::<3, 3>(0, 0).into()
+    pub fn get_inertia_33(&self) -> Inertia {
+        self.inertia.get_inertia_33()
+    }
+
+    pub fn get_mass(&self) -> REAL {
+        self.inertia.get_mass()
     }
 }
-*/
+
+impl_from_urdf!(urdf_rs::Link, BodyNode, |link : &urdf_rs::Link| {
+    BodyNode {
+        engine_props : BodyNodeEngineProperties::from(link),
+        inertia : (&link.inertial).into(),
+        pose : RIsometry::identity(),
+        com : RIsometry::from_urdf(&link.inertial.origin),
+    }
+});

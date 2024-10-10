@@ -1,0 +1,5 @@
+[workspace]
+members = [
+    "refined_core",
+    "refined_simulations"
+]
