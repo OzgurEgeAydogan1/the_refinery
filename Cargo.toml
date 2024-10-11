@@ -1,5 +1,6 @@
 [workspace]
 members = [
-    "refined_core",
+    "refined_core", "refined_motor_simulations",
     "refined_simulations"
 ]
+resolver = "2"

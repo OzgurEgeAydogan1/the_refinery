@@ -3396,9 +3396,18 @@ version = "0.1.0"
 dependencies = [
  "all_asserts",
  "nalgebra 0.33.0",
+ "num-traits",
  "simba 0.9.0",
  "sophus",
  "urdf-rs",
+]
+
+[[package]]
+name = "refined_motor_simulations"
+version = "0.1.0"
+dependencies = [
+ "num-traits",
+ "refined_core",
 ]
 
 [[package]]

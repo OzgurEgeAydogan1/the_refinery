@@ -1,0 +1,17 @@
+[package]
+name = "refined_motor_simulations"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+num-traits = { version = "0.2.19" }
+
+refined_core = { path = "../refined_core" }
+
+[lib]
+name = "refined_motor_simulations"
+path = "src/lib.rs"
+
+[[bin]]
+name = "test_motor_simulation"
+path = "src/bin/test_motor_simulation.rs"
