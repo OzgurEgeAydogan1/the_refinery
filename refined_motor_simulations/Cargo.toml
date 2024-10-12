@@ -5,6 +5,7 @@ edition = "2021"
 
 [dependencies]
 num-traits = { version = "0.2.19" }
+all_asserts = { version = "2.3" }
 
 refined_core = { path = "../refined_core" }
 

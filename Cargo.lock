@@ -3406,6 +3406,7 @@ dependencies = [
 name = "refined_motor_simulations"
 version = "0.1.0"
 dependencies = [
+ "all_asserts",
  "num-traits",
  "refined_core",
 ]

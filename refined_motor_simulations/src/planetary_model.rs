@@ -170,32 +170,22 @@ impl<F: RequiredFloat<F>, const N : usize> PlanetaryModel<F, N> {
         assert!(self.ring_type == MotionType::OUTPUT);
         let r = F::from(self.ring_teeth).unwrap();
         let s = F::from(self.sun_teeth).unwrap();
-        (omega_p * (r + s) - omega_s * r) / s
+        (omega_p * (r + s) - omega_s * s) / r
     }
 
-    pub fn torque_ring(&self, omega_r : F, omega_p : F, omega_s : F, tau_p : F, tau_s : F, tau_acc : F) -> F {
-        let limit = F::from(Self::EPSILON).unwrap();
-        let om_r = omega_r.threshold(limit);
-        let om_p = omega_p.threshold(limit);
-        let om_s = omega_s.threshold(limit);
-        (tau_p * om_p + tau_s * om_s - tau_acc) / om_r
+    fn torque_ring(&self, omega_r : F, omega_p : F, omega_s : F, tau_p : F, tau_s : F, tau_acc : F) -> F {
+        assert!(!omega_r.is_zero(), "Singularity when the ring velocity is zero ({}), please sanitise the input", omega_r);
+        (tau_p * omega_p + tau_s * omega_s - tau_acc) / omega_r
     }
 
-    pub fn torque_planets(&self, omega_r : F, omega_p : F, omega_s : F, tau_r : F, tau_s : F, tau_acc : F) -> F {
-        let limit = F::from(Self::EPSILON).unwrap();
-        let om_r = omega_r.threshold(limit);
-        let om_p = omega_p.threshold(limit);
-        let om_s = omega_s.threshold(limit);
-        println!("om_r: {om_r} / {omega_r}, om_p: {om_p} / {omega_p}, om_s: {om_s} / {omega_s}, tau_r: {tau_r}, tau_s: {tau_s}");
-        (tau_r * om_r + tau_s * om_s - tau_acc) / om_p
+    fn torque_planets(&self, omega_r : F, omega_p : F, omega_s : F, tau_r : F, tau_s : F, tau_acc : F) -> F {
+        assert!(!omega_p.is_zero(), "Singularity when the planets velocity is zero ({}), please sanitise the input", omega_p);
+        (tau_r * omega_r + tau_s * omega_s - tau_acc) / omega_p
     }
 
-    pub fn torque_sun(&self, omega_r : F, omega_p : F, omega_s : F, tau_r : F, tau_p : F, tau_acc : F) -> F {
-        let limit = F::from(Self::EPSILON).unwrap();
-        let om_r = omega_r.threshold(limit);
-        let om_p = omega_p.threshold(limit);
-        let om_s = omega_s.threshold(limit);
-        (tau_r * om_r + tau_p * om_p - tau_acc) / om_s
+    fn torque_sun(&self, omega_r : F, omega_p : F, omega_s : F, tau_r : F, tau_p : F, tau_acc : F) -> F {
+        assert!(!omega_s.is_zero(), "Singularity when the sun velocity is zero {}, please sanitise the input", omega_s);
+        (tau_r * omega_r + tau_p * omega_p - tau_acc) / omega_s
     }
 
     pub fn output_torque(&self, omega_r : F, omega_p : F, omega_s : F, tau_outer : F, tau_inner : F) -> F {
@@ -203,15 +193,35 @@ impl<F: RequiredFloat<F>, const N : usize> PlanetaryModel<F, N> {
     }
 
     pub fn output_torque_with_inertial_term(&self, omega_r : F, omega_p : F, omega_s : F, tau_outer : F, tau_inner : F, tau_acc : F) -> F {
+        let mut om_r = self.thresh_vel(omega_r, self.ring_type);
+        let mut om_p = self.thresh_vel(omega_p, self.planet_type);
+        let mut om_s = self.thresh_vel(omega_s, self.sun_type);
         if self.ring_type == MotionType::OUTPUT {
-            self.torque_ring(omega_r, omega_p, omega_s, tau_outer, tau_inner, tau_acc)
+            if om_r != omega_r {
+                om_r = self.vel_ring(om_p, om_s);
+            }
+            self.torque_ring(om_r, om_p, om_s, tau_outer, tau_inner, tau_acc)
         }
         else if self.planet_type == MotionType::OUTPUT {
-            self.torque_planets(omega_r, omega_p, omega_s, tau_outer, tau_inner, tau_acc)
+            if om_p != omega_p {
+                om_p = self.vel_planets(om_r, om_s);
+            }
+            self.torque_planets(om_r, om_p, om_s, tau_outer, tau_inner, tau_acc)
         }
         else {
-            self.torque_sun(omega_r, omega_p, omega_s, tau_outer, tau_inner, tau_acc)
+            if om_s != omega_s {
+                om_s = self.vel_sun(om_r, om_p);
+            }
+            self.torque_sun(om_r, om_p, om_s, tau_outer, tau_inner, tau_acc)
         }
+    }
+
+    fn thresh_vel(&self, vel : F, motion_type : MotionType) -> F {
+        if motion_type == MotionType::FIXED {
+            return F::zero();
+        }
+        let limit = F::from(Self::EPSILON).unwrap();
+        vel.threshold(limit)
     }
 }
 
@@ -234,16 +244,16 @@ impl<F: RequiredFloat<F>> PlanetaryModel<F, 1> {
     pub fn torque_with_inertial_term(&self, input_vel : F, input_torque : F, output_acc_torque : F) -> F {
         let out_vel = self.velocity(input_vel);
         if self.ring_type == MotionType::INPUT {
-            if self.planet_type == MotionType::OUTPUT { return self.torque_planets(input_vel, out_vel, F::zero(), input_torque, F::zero(), output_acc_torque) }
-            else { return self.torque_sun(input_vel, F::zero(), out_vel, input_torque, F::zero(), output_acc_torque) }
+            if self.planet_type == MotionType::OUTPUT { return self.output_torque_with_inertial_term(input_vel, out_vel, F::zero(), input_torque, F::zero(), output_acc_torque) }
+            else { return self.output_torque_with_inertial_term(input_vel, F::zero(), out_vel, input_torque, F::zero(), output_acc_torque) }
         }
         else if self.planet_type == MotionType::INPUT {
-            if self.sun_type == MotionType::OUTPUT { return self.torque_sun(F::zero(), input_vel, out_vel, F::zero(), input_torque, output_acc_torque) }
-            else { return self.torque_ring(out_vel, input_vel, F::zero(), input_torque, F::zero(), output_acc_torque) }
+            if self.sun_type == MotionType::OUTPUT { return self.output_torque_with_inertial_term(F::zero(), input_vel, out_vel, F::zero(), input_torque, output_acc_torque) }
+            else { return self.output_torque_with_inertial_term(out_vel, input_vel, F::zero(), input_torque, F::zero(), output_acc_torque) }
         }
         else {
-            if self.ring_type == MotionType::OUTPUT { return self.torque_ring(out_vel, F::zero(), input_vel, F::zero(), input_torque, output_acc_torque) }
-            else { return self.torque_planets(F::zero(), out_vel, input_vel, F::zero(), input_torque, output_acc_torque) }
+            if self.ring_type == MotionType::OUTPUT { return self.output_torque_with_inertial_term(out_vel, F::zero(), input_vel, F::zero(), input_torque, output_acc_torque) }
+            else { return self.output_torque_with_inertial_term(F::zero(), out_vel, input_vel, F::zero(), input_torque, output_acc_torque) }
         }
     }
 
@@ -285,9 +295,13 @@ impl<F: RequiredFloat<F>> PlanetaryModel<F, 2> {
 
 #[cfg(test)]
 mod tests {
+    use std::fmt::Debug;
+
     use crate::{planetary_model::MotionType, InvalidPlanetarySetupError};
 
-    use super::PlanetaryModel;
+    use super::{PlanetaryModel, RequiredFloat};
+
+    use all_asserts::*;
 
     #[test]
     fn builds_correct() {
@@ -345,22 +359,76 @@ mod tests {
         assert_eq!(PlanetaryModel::<f32, 2>::new_planet_out(0, 0, 0).err().unwrap(), InvalidPlanetarySetupError::InvalidGearRatio);
     }
 
+    fn test_fixed_system<F : RequiredFloat<F> + Debug>(system : &PlanetaryModel<F, 1>, expected_ratio : F) {
+        let eps = F::from(PlanetaryModel::<F, 1>::EPSILON).unwrap();
+        let input_velocity  = F::from(6.).unwrap();
+        let expected_output_velocity = input_velocity / expected_ratio;
+        assert_near!(system.velocity(input_velocity), expected_output_velocity, eps);
+        let input_torque = F::from(6.8).unwrap();
+        let expected_output_torque = input_torque * expected_ratio;
+        assert_near!(system.torque(input_velocity, input_torque), expected_output_torque, eps);
+        // This is kind of a singularity point, it depends how the spring system behaves, but if the ring is FIXED we should get the same result as expected_output_torque
+        let _expected_output_torque_at_zero_velocity = input_torque;
+        assert_near!(system.torque(F::zero(), input_torque), expected_output_torque, eps);
+    }
+
     #[test]
     fn sun_input_ring_fixed() {
         let ring_teeth = 72;
         let planet_teeth = 24;
         let sun_teeth = 24;
         let sun_input_ring_fixed : PlanetaryModel::<f32, 1> = PlanetaryModel::new_planet_out(ring_teeth, planet_teeth, sun_teeth).unwrap().fix_ring().unwrap();
-        let input_velocity = 12.2;
         let expected_ratio = 1. + (f32::from(ring_teeth) / f32::from(sun_teeth));
-        let expected_output_velocity = input_velocity / expected_ratio;
-        assert_eq!(sun_input_ring_fixed.vel_planets(0., input_velocity), expected_output_velocity);
-        assert_eq!(sun_input_ring_fixed.velocity(input_velocity), expected_output_velocity);
-        let input_torque = 12.2;
-        let expected_output_torque = input_torque * expected_ratio;
-        assert_eq!(sun_input_ring_fixed.torque(input_velocity, input_torque), expected_output_torque);
-        // This is kind of a singularity point, it depends how the spring system behaves, but if the ring is FIXED we should get the same result as expected_output_torque
-        let _expected_output_torque_at_zero_velocity = input_torque;
-        assert_eq!(sun_input_ring_fixed.torque(0., input_torque), expected_output_torque);
+        test_fixed_system(&sun_input_ring_fixed, expected_ratio);
+    }
+
+    #[test]
+    fn sun_input_planets_fixed() {
+        let ring_teeth = 72;
+        let planet_teeth = 24;
+        let sun_teeth = 24;
+        let sun_input_planets_fixed : PlanetaryModel::<f32, 1> = PlanetaryModel::new_ring_out(ring_teeth, planet_teeth, sun_teeth).unwrap().fix_planet().unwrap();
+        let expected_ratio = -f32::from(ring_teeth) / f32::from(sun_teeth);
+        test_fixed_system(&sun_input_planets_fixed, expected_ratio);
+    }
+
+    #[test]
+    fn planets_input_ring_fixed() {
+        let ring_teeth = 72;
+        let planet_teeth = 24;
+        let sun_teeth = 24;
+        let planets_input_ring_fixed : PlanetaryModel::<f32, 1> = PlanetaryModel::new_sun_out(ring_teeth, planet_teeth, sun_teeth).unwrap().fix_ring().unwrap();
+        let expected_ratio = 1. / (1. + (f32::from(ring_teeth) / f32::from(sun_teeth)));
+        test_fixed_system(&planets_input_ring_fixed, expected_ratio);
+    }
+
+    #[test]
+    fn planets_input_sun_fixed() {
+        let ring_teeth = 72;
+        let planet_teeth = 24;
+        let sun_teeth = 24;
+        let planets_input_sun_fixed : PlanetaryModel::<f32, 1> = PlanetaryModel::new_ring_out(ring_teeth, planet_teeth, sun_teeth).unwrap().fix_sun().unwrap();
+        let expected_ratio = f32::from(ring_teeth) / f32::from(ring_teeth + sun_teeth);
+        test_fixed_system(&planets_input_sun_fixed, expected_ratio);
+    }
+
+    #[test]
+    fn ring_input_planets_fixed() {
+        let ring_teeth = 72;
+        let planet_teeth = 24;
+        let sun_teeth = 24;
+        let ring_input_planets_fixed : PlanetaryModel::<f32, 1> = PlanetaryModel::new_sun_out(ring_teeth, planet_teeth, sun_teeth).unwrap().fix_planet().unwrap();
+        let expected_ratio = -f32::from(sun_teeth) / f32::from(ring_teeth);
+        test_fixed_system(&ring_input_planets_fixed, expected_ratio);
+    }
+
+    #[test]
+    fn ring_input_sun_fixed() {
+        let ring_teeth = 72;
+        let planet_teeth = 24;
+        let sun_teeth = 24;
+        let ring_input_sun_fixed : PlanetaryModel::<f32, 1> = PlanetaryModel::new_planet_out(ring_teeth, planet_teeth, sun_teeth).unwrap().fix_sun().unwrap();
+        let expected_ratio = f32::from(ring_teeth + sun_teeth) / f32::from(ring_teeth);
+        test_fixed_system(&ring_input_sun_fixed, expected_ratio);
     }
 }
