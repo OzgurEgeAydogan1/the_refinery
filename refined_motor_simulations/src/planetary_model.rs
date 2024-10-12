@@ -175,17 +175,17 @@ impl<F: RequiredFloat<F>, const N : usize> PlanetaryModel<F, N> {
 
     fn torque_ring(&self, omega_r : F, omega_p : F, omega_s : F, tau_p : F, tau_s : F, tau_acc : F) -> F {
         assert!(!omega_r.is_zero(), "Singularity when the ring velocity is zero ({}), please sanitise the input", omega_r);
-        (tau_p * omega_p + tau_s * omega_s - tau_acc) / omega_r
+        (tau_p * omega_p + tau_s * omega_s + tau_acc) / omega_r
     }
 
     fn torque_planets(&self, omega_r : F, omega_p : F, omega_s : F, tau_r : F, tau_s : F, tau_acc : F) -> F {
         assert!(!omega_p.is_zero(), "Singularity when the planets velocity is zero ({}), please sanitise the input", omega_p);
-        (tau_r * omega_r + tau_s * omega_s - tau_acc) / omega_p
+        (tau_r * omega_r + tau_s * omega_s + tau_acc) / omega_p
     }
 
     fn torque_sun(&self, omega_r : F, omega_p : F, omega_s : F, tau_r : F, tau_p : F, tau_acc : F) -> F {
         assert!(!omega_s.is_zero(), "Singularity when the sun velocity is zero {}, please sanitise the input", omega_s);
-        (tau_r * omega_r + tau_p * omega_p - tau_acc) / omega_s
+        (tau_r * omega_r + tau_p * omega_p + tau_acc) / omega_s
     }
 
     pub fn output_torque(&self, omega_r : F, omega_p : F, omega_s : F, tau_outer : F, tau_inner : F) -> F {
@@ -278,13 +278,13 @@ impl<F: RequiredFloat<F>> PlanetaryModel<F, 2> {
     pub fn torque_with_inertial_term(&self, outer_vel : F, inner_vel : F, outer_torque : F, inner_torque : F, output_acc_torque : F) -> F {
         let vel_output = self.velocity(outer_vel, inner_vel);
         if self.ring_type == MotionType::OUTPUT {
-            return self.torque_ring(vel_output, outer_vel, inner_vel, outer_torque, inner_torque, output_acc_torque)
+            return self.output_torque_with_inertial_term(vel_output, outer_vel, inner_vel, outer_torque, inner_torque, output_acc_torque)
         }
         else if self.planet_type == MotionType::OUTPUT {
-            return self.torque_planets(outer_vel, vel_output, inner_vel, outer_torque, inner_torque, output_acc_torque)
+            return self.output_torque_with_inertial_term(outer_vel, vel_output, inner_vel, outer_torque, inner_torque, output_acc_torque)
         }
         else {
-            return self.torque_sun(outer_vel, inner_vel, vel_output, outer_torque, inner_torque, output_acc_torque)
+            return self.output_torque_with_inertial_term(outer_vel, inner_vel, vel_output, outer_torque, inner_torque, output_acc_torque)
         }
     }
 
@@ -361,7 +361,7 @@ mod tests {
 
     fn test_fixed_system<F : RequiredFloat<F> + Debug>(system : &PlanetaryModel<F, 1>, expected_ratio : F) {
         let eps = F::from(PlanetaryModel::<F, 1>::EPSILON).unwrap();
-        let input_velocity  = F::from(6.).unwrap();
+        let input_velocity  = F::from(12.4).unwrap();
         let expected_output_velocity = input_velocity / expected_ratio;
         assert_near!(system.velocity(input_velocity), expected_output_velocity, eps);
         let input_torque = F::from(6.8).unwrap();
@@ -384,9 +384,9 @@ mod tests {
 
     #[test]
     fn sun_input_planets_fixed() {
-        let ring_teeth = 72;
-        let planet_teeth = 24;
-        let sun_teeth = 24;
+        let ring_teeth = 94;
+        let planet_teeth = 33;
+        let sun_teeth = 28;
         let sun_input_planets_fixed : PlanetaryModel::<f32, 1> = PlanetaryModel::new_ring_out(ring_teeth, planet_teeth, sun_teeth).unwrap().fix_planet().unwrap();
         let expected_ratio = -f32::from(ring_teeth) / f32::from(sun_teeth);
         test_fixed_system(&sun_input_planets_fixed, expected_ratio);
@@ -404,9 +404,9 @@ mod tests {
 
     #[test]
     fn planets_input_sun_fixed() {
-        let ring_teeth = 72;
+        let ring_teeth = 82;
         let planet_teeth = 24;
-        let sun_teeth = 24;
+        let sun_teeth = 34;
         let planets_input_sun_fixed : PlanetaryModel::<f32, 1> = PlanetaryModel::new_ring_out(ring_teeth, planet_teeth, sun_teeth).unwrap().fix_sun().unwrap();
         let expected_ratio = f32::from(ring_teeth) / f32::from(ring_teeth + sun_teeth);
         test_fixed_system(&planets_input_sun_fixed, expected_ratio);
@@ -424,11 +424,64 @@ mod tests {
 
     #[test]
     fn ring_input_sun_fixed() {
-        let ring_teeth = 72;
-        let planet_teeth = 24;
+        let ring_teeth = 90;
+        let planet_teeth = 33;
         let sun_teeth = 24;
         let ring_input_sun_fixed : PlanetaryModel::<f32, 1> = PlanetaryModel::new_planet_out(ring_teeth, planet_teeth, sun_teeth).unwrap().fix_sun().unwrap();
         let expected_ratio = f32::from(ring_teeth + sun_teeth) / f32::from(ring_teeth);
         test_fixed_system(&ring_input_sun_fixed, expected_ratio);
+    }
+
+    #[test]
+    fn carrier_output() {
+        let ring_teeth = 72;
+        let planet_teeth = 24;
+        let sun_teeth = 24;
+        let system : PlanetaryModel::<f64, 2> = PlanetaryModel::new_planet_out(ring_teeth, planet_teeth, sun_teeth).unwrap();
+
+        let eps = PlanetaryModel::<f64, 2>::EPSILON;
+
+        // Testing against values taken from https://www.thecatalystis.com/gears/
+        // A planetary gear simulator
+        let mut sun_speed = 5.;
+        let mut ring_speed = -6.;
+        let mut carrier_speed = -3.25;
+        assert_near!(system.velocity(ring_speed, sun_speed), carrier_speed, eps);
+
+        sun_speed = 0.;
+        ring_speed = 5.;
+        carrier_speed = 3.75;
+        assert_near!(system.velocity(ring_speed, sun_speed), carrier_speed, eps);
+
+        sun_speed = 0.;
+        ring_speed = 0.;
+        carrier_speed = 0.;
+        assert_near!(system.velocity(ring_speed, sun_speed), carrier_speed, eps);
+
+        sun_speed = 12.;
+        ring_speed = 12.;
+        carrier_speed = 12.;
+        assert_near!(system.velocity(ring_speed, sun_speed), carrier_speed, eps);
+
+        sun_speed = 3.;
+        ring_speed = 1.;
+        carrier_speed = 1.5;
+        assert_near!(system.velocity(ring_speed, sun_speed), carrier_speed, eps);
+
+        // Conservatuon of momentum
+        let sun_torque = 3.;
+        let ring_torque = 7.;
+        let power = sun_torque * sun_speed + ring_torque * ring_speed;
+        assert_near!(system.torque(ring_speed, sun_speed, ring_torque, sun_torque) * carrier_speed - power, 0., 1e-9);
+
+        // Edge case
+        sun_speed = 0.;
+        ring_speed = 0.;
+        let sun_torque = 3.;
+        let ring_torque = 7.;
+        // Check we don't crash
+        let carrier_torque = system.torque(ring_speed, sun_speed, ring_torque, sun_torque);
+        // Until we break static friction the gear ratio will not apply
+        assert_near!(carrier_torque, sun_torque + ring_torque, eps);
     }
 }
