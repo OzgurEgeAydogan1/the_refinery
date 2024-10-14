@@ -6,8 +6,8 @@ use crate::{RPoint3, RVector3};
 
 use super::FromUrdf;
 
-pub fn vector_urdf_to_na<T: na::Scalar>(v : &urdf_rs::Vec3) -> na::Vector3<T> 
-    where f64: SupersetOf<T>
+pub fn vector_urdf_to_na<T>(v : &urdf_rs::Vec3) -> na::Vector3<T> 
+    where f64: SupersetOf<T>, T: na::Scalar + SubsetOf<f64>
 {
     let vecf64 = na::Vector3::<f64>::new(v[0], v[1], v[2]);
     na::convert_unchecked(vecf64)
@@ -19,15 +19,15 @@ impl FromUrdf<urdf_rs::Vec3> for RVector3 {
     }
 }
 
-pub fn vector_na_to_urdf<T: na::Scalar>(v : &na::Vector3<T>) -> urdf_rs::Vec3
-    where T: SubsetOf<f64>
+pub fn vector_na_to_urdf<T>(v : &na::Vector3<T>) -> urdf_rs::Vec3
+    where f64: SupersetOf<T>, T: na::Scalar + SubsetOf<f64>
 {
     let v64 : na::Vector3::<f64> = na::convert(v.clone());
     urdf_rs::Vec3([v64.x, v64.y, v64.z])
 }
 
-pub fn point_urdf_to_na<T: na::Scalar>(v : &urdf_rs::Vec3) -> na::Point3<T>
-    where f64: SupersetOf<T>
+pub fn point_urdf_to_na<T>(v : &urdf_rs::Vec3) -> na::Point3<T>
+    where f64: SupersetOf<T>, T: na::Scalar + SubsetOf<f64>
 {
     let ptf64 = na::Point3::<f64>::new(v[0], v[1], v[2]);
     na::convert_unchecked(ptf64)
@@ -39,8 +39,8 @@ impl FromUrdf<urdf_rs::Vec3> for RPoint3 {
     }
 }
 
-pub fn point_na_to_urdf<T: na::Scalar>(p : &na::Point3<T>) -> urdf_rs::Vec3
-    where T: SubsetOf<f64>
+pub fn point_na_to_urdf<T>(p : &na::Point3<T>) -> urdf_rs::Vec3
+    where f64: SupersetOf<T>, T: na::Scalar + SubsetOf<f64>
 {
     let p64 : na::Point3::<f64> = na::convert(p.clone());
     urdf_rs::Vec3([p64.x, p64.y, p64.z])

@@ -1,4 +1,4 @@
-use std::fmt::{write, Display};
+use std::fmt::Display;
 
 use refined_core::{conversions::FromUrdf, formatting::indent_lines, impl_from_urdf};
 

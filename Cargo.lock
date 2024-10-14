@@ -547,7 +547,7 @@ version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0700ddab506f33b20a03b13996eccd309a48e5ff77d0d95926aa0210fb4e95f1"
 dependencies = [
- "bit-vec",
+ "bit-vec 0.6.3",
 ]
 
 [[package]]
@@ -555,6 +555,12 @@ name = "bit-vec"
 version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "349f9b6a179ed607305526ca489b34ad0a41aed5f7980fa90eb03160b69598fb"
+
+[[package]]
+name = "bit-vec"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2c54ff287cfc0a34f38a6b832ea1bd8e448a330b3e40a50859e6488bee07f22"
 
 [[package]]
 name = "bitflags"
@@ -1940,6 +1946,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "hash32"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "47d60b12902ba28e2730cd37e95b8c9223af2808df9e902d4df49588d1470606"
+dependencies = [
+ "byteorder",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.14.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1968,6 +1983,16 @@ dependencies = [
  "thiserror",
  "widestring",
  "winapi",
+]
+
+[[package]]
+name = "heapless"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0bfb9eb618601c89945a70e254898da93b13be0388091d42117462b265bb3fad"
+dependencies = [
+ "hash32",
+ "stable_deref_trait",
 ]
 
 [[package]]
@@ -2377,27 +2402,11 @@ dependencies = [
  "indexmap",
  "log",
  "num-traits",
- "rustc-hash",
+ "rustc-hash 1.1.0",
  "spirv",
  "termcolor",
  "thiserror",
  "unicode-xid",
-]
-
-[[package]]
-name = "nalgebra"
-version = "0.32.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7b5c17de023a86f59ed79891b2e5d5a94c705dbe904a5b5c9c952ea6221b03e4"
-dependencies = [
- "approx",
- "matrixmultiply",
- "nalgebra-macros",
- "num-complex",
- "num-rational",
- "num-traits",
- "simba 0.8.1",
- "typenum",
 ]
 
 [[package]]
@@ -2415,7 +2424,7 @@ dependencies = [
  "num-traits",
  "rand 0.8.5",
  "rand_distr",
- "simba 0.9.0",
+ "simba",
  "typenum",
 ]
 
@@ -2669,7 +2678,7 @@ dependencies = [
  "num-integer",
  "num-traits",
  "pyo3",
- "rustc-hash",
+ "rustc-hash 1.1.0",
 ]
 
 [[package]]
@@ -2847,6 +2856,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ordered-float"
+version = "4.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "44d501f1a72f71d3c063a6bbc8f7271fa73aa09fe5d6283b6571e2ed176a2537"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "ordered-stream"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2896,23 +2914,27 @@ dependencies = [
 
 [[package]]
 name = "parry3d"
-version = "0.13.8"
+version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7d27f5ab3d42400056b5b6a6306dbaa91fc3033d8628146dca0d8ed7fbc20730"
+checksum = "b5ebb313092c7cd16da86f8a6a14ac823e36ff1d9b8f727d25bdebf3e4bc4d56"
 dependencies = [
  "approx",
  "arrayvec",
- "bitflags 1.3.2",
+ "bitflags 2.6.0",
  "downcast-rs",
  "either",
- "nalgebra 0.32.6",
+ "log",
+ "nalgebra",
  "num-derive",
  "num-traits",
- "rustc-hash",
- "simba 0.8.1",
+ "ordered-float",
+ "rstar",
+ "rustc-hash 2.0.0",
+ "simba",
  "slab",
  "smallvec",
  "spade",
+ "thiserror",
 ]
 
 [[package]]
@@ -3291,22 +3313,25 @@ checksum = "9c8a99fddc9f0ba0a85884b8d14e3592853e787d581ca1816c91349b10e4eeab"
 
 [[package]]
 name = "rapier3d"
-version = "0.18.0"
+version = "0.22.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "92d07a833e0aa3bc57010caaa50bf75fa78afc03a74207607db740da4e4579a1"
+checksum = "87360935d1a54802efe0ddf908489436bb49c84865c36c930131843c7b1dc97d"
 dependencies = [
  "approx",
  "arrayvec",
- "bit-vec",
- "bitflags 1.3.2",
+ "bit-vec 0.7.0",
+ "bitflags 2.6.0",
  "crossbeam",
  "downcast-rs",
- "nalgebra 0.32.6",
+ "log",
+ "nalgebra",
  "num-derive",
  "num-traits",
+ "ordered-float",
  "parry3d",
- "rustc-hash",
- "simba 0.8.1",
+ "rustc-hash 2.0.0",
+ "simba",
+ "thiserror",
  "vec_map",
 ]
 
@@ -3395,9 +3420,9 @@ name = "refined_core"
 version = "0.1.0"
 dependencies = [
  "all_asserts",
- "nalgebra 0.33.0",
+ "nalgebra",
  "num-traits",
- "simba 0.9.0",
+ "simba",
  "sophus",
  "urdf-rs",
 ]
@@ -3418,11 +3443,11 @@ dependencies = [
  "all_asserts",
  "approx",
  "log",
- "nalgebra 0.33.0",
+ "nalgebra",
  "rand 0.9.0-alpha.2",
  "rapier3d",
  "refined_core",
- "simba 0.9.0",
+ "simba",
  "sophus",
  "urdf-rs",
 ]
@@ -3469,6 +3494,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cbf4a6aa5f6d6888f39e980649f3ad6b666acdce1d78e95b8a2cb076e687ae30"
 
 [[package]]
+name = "rstar"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "133315eb94c7b1e8d0cb097e5a710d850263372fd028fff18969de708afc7008"
+dependencies = [
+ "heapless",
+ "num-traits",
+ "smallvec",
+]
+
+[[package]]
 name = "rustc-demangle"
 version = "0.1.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3479,6 +3515,12 @@ name = "rustc-hash"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "08d43f7aa6b08d49f382cde6a7982047c3426db949b1424bc4b7ec9ae12c6ce2"
+
+[[package]]
+name = "rustc-hash"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "583034fd73374156e66797ed8e5b0d5690409c9226b22d87cb7f19821c05d152"
 
 [[package]]
 name = "rustix"
@@ -3622,19 +3664,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a9e9e0b4211b72e7b8b6e85c807d36c212bdb33ea8587f7569562a84df5465b1"
 dependencies = [
  "libc",
-]
-
-[[package]]
-name = "simba"
-version = "0.8.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "061507c94fc6ab4ba1c9a0305018408e312e17c041eb63bef8aa726fa33aceae"
-dependencies = [
- "approx",
- "num-complex",
- "num-traits",
- "paste",
- "wide",
 ]
 
 [[package]]
@@ -3783,7 +3812,7 @@ dependencies = [
  "egui-wgpu",
  "egui_extras",
  "env_logger",
- "nalgebra 0.33.0",
+ "nalgebra",
  "ndarray",
  "sophus_core",
  "sophus_image",
@@ -3806,7 +3835,7 @@ dependencies = [
  "assertables",
  "concat-arrays",
  "log",
- "nalgebra 0.33.0",
+ "nalgebra",
  "ndarray",
  "num-traits",
  "typenum",
@@ -3821,7 +3850,7 @@ dependencies = [
  "approx",
  "assertables",
  "bytemuck",
- "nalgebra 0.33.0",
+ "nalgebra",
  "ndarray",
  "num-traits",
  "png",
@@ -3838,7 +3867,7 @@ dependencies = [
  "approx",
  "assertables",
  "log",
- "nalgebra 0.33.0",
+ "nalgebra",
  "num-traits",
  "sophus_core",
 ]
@@ -3855,7 +3884,7 @@ dependencies = [
  "dyn-clone",
  "faer",
  "log",
- "nalgebra 0.33.0",
+ "nalgebra",
  "ndarray",
  "rand 0.8.5",
  "rayon",
@@ -3871,7 +3900,7 @@ version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a3f7d1e8fa8781190dec6eeae9fcac458c097eda339120cce43f49dce214c7aa"
 dependencies = [
- "nalgebra 0.33.0",
+ "nalgebra",
  "numpy",
  "pyo3",
  "sophus_core",
@@ -3887,7 +3916,7 @@ dependencies = [
  "approx",
  "assertables",
  "log",
- "nalgebra 0.33.0",
+ "nalgebra",
  "ndarray",
  "num-traits",
  "sophus_core",
@@ -3907,7 +3936,7 @@ dependencies = [
  "egui_extras",
  "env_logger",
  "linked-hash-map",
- "nalgebra 0.33.0",
+ "nalgebra",
  "ndarray",
  "num-traits",
  "sophus_core",
@@ -3937,6 +3966,12 @@ checksum = "eda41003dc44290527a59b13432d4a0379379fa074b70174882adfbdfd917844"
 dependencies = [
  "bitflags 2.6.0",
 ]
+
+[[package]]
+name = "stable_deref_trait"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a8f112729512f8e442d81f95a8a7ddf2b7c6b8a1a6f509a95864142b30cab2d3"
 
 [[package]]
 name = "static_assertions"
@@ -4185,7 +4220,7 @@ version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "deb68604048ff8fa93347f02441e4487594adc20bb8a084f9e564d2b827a0a9f"
 dependencies = [
- "rustc-hash",
+ "rustc-hash 1.1.0",
 ]
 
 [[package]]
@@ -4608,7 +4643,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d50819ab545b867d8a454d1d756b90cd5f15da1f2943334ca314af10583c9d39"
 dependencies = [
  "arrayvec",
- "bit-vec",
+ "bit-vec 0.6.3",
  "bitflags 2.6.0",
  "cfg_aliases",
  "codespan-reporting",
@@ -4620,7 +4655,7 @@ dependencies = [
  "parking_lot",
  "profiling",
  "raw-window-handle 0.6.2",
- "rustc-hash",
+ "rustc-hash 1.1.0",
  "smallvec",
  "thiserror",
  "web-sys",
@@ -4664,7 +4699,7 @@ dependencies = [
  "range-alloc",
  "raw-window-handle 0.6.2",
  "renderdoc-sys",
- "rustc-hash",
+ "rustc-hash 1.1.0",
  "smallvec",
  "thiserror",
  "wasm-bindgen",
