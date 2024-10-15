@@ -1,0 +1,19 @@
+[package]
+name = "refined_simulator"
+version = "0.1.0"
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[dependencies]
+rapier3d = { version = "0.22.0", features = [ "simd-stable" ] }
+urdf-rs = { version = "0.8.0" }
+nalgebra = { version = "0.33.0" }
+simba = { version = "0.9.0" }
+all_asserts = { version = "2.3" }
+log = { version = "0.4", features = ["max_level_debug", "release_max_level_warn"] }
+approx = { version = "0.5" }
+sophus = { version = "0.9.0" }
+rand = { version = "0.9.0-alpha.2" }
+
+refined_core = { path = "../refined_core" }
