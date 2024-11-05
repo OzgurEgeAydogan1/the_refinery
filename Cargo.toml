@@ -2,5 +2,5 @@
 members = [
     "refined_core", "refined_motor_simulations",
     "refined_simulations"
-]
+, "refined_visualiser"]
 resolver = "2"
