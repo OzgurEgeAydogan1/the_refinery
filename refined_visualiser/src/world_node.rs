@@ -104,6 +104,31 @@ impl RenderWorld {
         }
     }
 
+    pub fn new_with_parameters(
+        camera : Camera,
+        lights: Vec<Box<dyn Light>>,
+        control: FlyControl,
+        background_color: ClearState) -> RenderWorld
+    {
+        let window = Window::new(WindowSettings {
+            title: "Empty World".to_string(),
+            ..Default::default()
+        }).unwrap();
+        let context = window.gl();
+
+        Self {
+            all_nodes: Vec::new(),
+            render_capables: Vec::new(),
+            physics_capables: Vec::new(),
+            window: Some(window),
+            context,
+            camera,
+            lights,
+            control,
+            background_color,
+        }
+    }
+
     pub fn context(&self) -> &Context {
         &self.context
     }
