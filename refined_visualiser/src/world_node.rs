@@ -16,7 +16,7 @@ pub trait World {
 
     fn add_physics_node<T: PhysicsNode + 'static>(&mut self, node: Rc<RefCell<T>>);
 
-    fn run_loop(&'static mut self);
+    fn run_loop(self);
 }
 
 pub trait WorldWithRendering {
@@ -25,19 +25,19 @@ pub trait WorldWithRendering {
     fn render(&mut self, frame_input: FrameInput) -> FrameOutput;
 }
 
-pub struct WorldBuilder<'a, N: Node + 'static, W: World> {
-    world: &'a mut W,
+pub struct WorldBuilder<'constructor, N: Node + 'static, W: World> {
+    world: &'constructor mut W,
     node: Rc<RefCell<N>>
 }
 
-impl<'a, N: PhysicsNode + 'static, W: World> WorldBuilder<'a, N, W> {
+impl<'constructor, N: PhysicsNode + 'static, W: World> WorldBuilder<'constructor, N, W> {
     pub fn has_physics(&mut self) -> &mut Self {
         self.world.add_physics_node(self.node.clone());
         self
     }
 }
 
-impl<'a, N: RenderNode + 'static, W: World + WorldWithRendering> WorldBuilder<'a, N, W> {
+impl<'constructor, N: RenderNode + 'static, W: World + WorldWithRendering> WorldBuilder<'constructor, N, W> {
     pub fn has_rendering(&mut self) -> &mut Self {
         self.world.add_render_node(self.node.clone());
         self
@@ -134,7 +134,7 @@ impl World for RenderWorld {
         self.physics_capables.push(node);
     }
 
-    fn run_loop(&'static mut self) {
+    fn run_loop(mut self) {
         let mut last = Instant::now();
         if let Some(window) = self.window.take() {
             window.render_loop(move |frame_input| {

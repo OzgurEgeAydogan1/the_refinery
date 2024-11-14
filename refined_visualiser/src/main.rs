@@ -1,4 +1,3 @@
-use lazy_static::lazy_static;
 use refined_visualiser::world_node::{RenderWorld, World};
 use refined_visualiser::spinning_mesh::SpinningMesh;
 use three_d::*;
@@ -7,18 +6,14 @@ use std::path::Path;
 #[cfg(target_arch="wasm32")]
 use wasm_bindgen::prelude::*;
 
-#[cfg_attr(target_arch="wasm32", wasm_bindgen(start))]
-async fn wrap_run() {
-    run_three().await;
-}
-
 fn package_relative_path(relative_path: &str) -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let full_path = root.join(relative_path);
     full_path.to_string_lossy().into_owned()
 }
 
-async fn run_three() {
+#[cfg_attr(target_arch="wasm32", wasm_bindgen(start))]
+async fn run_app() {
     cfg_if::cfg_if! {
         if #[cfg(target_arch = "wasm32")] {
             std::panic::set_hook(Box::new(console_error_panic_hook::hook));
@@ -60,5 +55,5 @@ async fn run_three() {
 
 fn main() {
     // Can't wrap run directly since we can't use pollster inside wasm
-    pollster::block_on(run_three())
+    pollster::block_on(run_app())
 }
