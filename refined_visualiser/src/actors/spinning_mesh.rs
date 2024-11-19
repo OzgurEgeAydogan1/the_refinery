@@ -1,4 +1,4 @@
-use crate::node_traits::*;
+use crate::traits::node_traits::*;
 
 use three_d::*;
 

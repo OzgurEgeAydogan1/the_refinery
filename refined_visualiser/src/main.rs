@@ -1,5 +1,6 @@
-use refined_visualiser::world_node::{RenderWorld, World};
-use refined_visualiser::spinning_mesh::SpinningMesh;
+use refined_visualiser::environments::render_world::RenderWorld;
+use refined_visualiser::traits::world_traits::World;
+use refined_visualiser::actors::spinning_mesh::SpinningMesh;
 use three_d::*;
 use std::path::Path;
 

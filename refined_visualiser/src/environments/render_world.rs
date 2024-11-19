@@ -1,53 +1,18 @@
+use crate::traits::world_traits::*;
+use super::physics_world::PhysicsWorld;
+
 use three_d::*;
 
-use crate::node_traits::*;
+use crate::traits::node_traits::*;
 
 use std::rc::Rc;
 use std::cell::RefCell;
+
 use std::time::Instant;
 
-pub trait World {
-    fn handle_events(&mut self, events: &mut [Event]) -> bool;
-
-    fn update_physics(&mut self, dt: f32);
-
-    fn add_node<N: Node + 'static>(&mut self, node: N) -> WorldBuilder<N, Self>
-        where Self: Sized;
-
-    fn add_physics_node<T: PhysicsNode + 'static>(&mut self, node: Rc<RefCell<T>>);
-
-    fn run_loop(self);
-}
-
-pub trait WorldWithRendering {
-    fn add_render_node<T: RenderNode + 'static>(&mut self, node: Rc<RefCell<T>>);
-
-    fn render(&mut self, frame_input: FrameInput) -> FrameOutput;
-}
-
-pub struct WorldBuilder<'constructor, N: Node + 'static, W: World> {
-    world: &'constructor mut W,
-    node: Rc<RefCell<N>>
-}
-
-impl<'constructor, N: PhysicsNode + 'static, W: World> WorldBuilder<'constructor, N, W> {
-    pub fn has_physics(&mut self) -> &mut Self {
-        self.world.add_physics_node(self.node.clone());
-        self
-    }
-}
-
-impl<'constructor, N: RenderNode + 'static, W: World + WorldWithRendering> WorldBuilder<'constructor, N, W> {
-    pub fn has_rendering(&mut self) -> &mut Self {
-        self.world.add_render_node(self.node.clone());
-        self
-    }
-}
-
 pub struct RenderWorld {
-    all_nodes: Vec<Rc<RefCell<dyn Node>>>,
+    physics_world: PhysicsWorld,
     render_capables: Vec<Rc<RefCell<dyn RenderNode>>>,
-    physics_capables: Vec<Rc<RefCell<dyn PhysicsNode>>>,
 
     // We need to store this until we call the main render loop, at which
     // point we move it into the main rendering loop until the end of
@@ -92,9 +57,8 @@ impl RenderWorld {
         let background_color = ClearState::color_and_depth(0.1, 0.2, 0.3, 1.0, 1.0);
 
         Self {
-            all_nodes: Vec::new(),
+            physics_world: PhysicsWorld::new(),
             render_capables: Vec::new(),
-            physics_capables: Vec::new(),
             window: Some(window),
             context,
             camera,
@@ -105,6 +69,7 @@ impl RenderWorld {
     }
 
     pub fn new_with_parameters(
+        physics_world: PhysicsWorld,
         camera : Camera,
         lights: Vec<Box<dyn Light>>,
         control: FlyControl,
@@ -117,9 +82,8 @@ impl RenderWorld {
         let context = window.gl();
 
         Self {
-            all_nodes: Vec::new(),
+            physics_world,
             render_capables: Vec::new(),
-            physics_capables: Vec::new(),
             window: Some(window),
             context,
             camera,
@@ -129,26 +93,26 @@ impl RenderWorld {
         }
     }
 
+    pub fn world(&mut self) -> &mut PhysicsWorld {
+        &mut self.physics_world
+    }
+
     pub fn context(&self) -> &Context {
         &self.context
     }
 }
 
 impl World for RenderWorld {
-    fn handle_events(&mut self, events: &mut [Event]) -> bool {
-        let handled = self.control.handle_events(&mut self.camera, events);
-        handled
-    }
-
     fn update_physics(&mut self, dt: f32) {
-        self.physics_capables.iter_mut().for_each(|node| {
-            node.borrow_mut().update_physics(dt);
-        });
+        self.physics_world.update_physics(dt);
     }
 
     fn add_node<N: Node + 'static>(&mut self, node: N) -> WorldBuilder<N, Self> {
-        let rc_node = Rc::new(RefCell::new(node));
-        self.all_nodes.push(rc_node.clone());
+        let rc_node;
+        {
+            let builder = self.physics_world.add_node(node);
+            rc_node = builder.node;
+        }
         WorldBuilder {
             world: self,
             node: rc_node,
@@ -156,7 +120,7 @@ impl World for RenderWorld {
     }
 
     fn add_physics_node<T: PhysicsNode + 'static>(&mut self, node: Rc<RefCell<T>>) {
-        self.physics_capables.push(node);
+        self.physics_world.add_physics_node(node);
     }
 
     fn run_loop(mut self) {
@@ -174,6 +138,11 @@ impl World for RenderWorld {
 }
 
 impl WorldWithRendering for RenderWorld {
+    fn handle_events(&mut self, events: &mut [Event]) -> bool {
+        let handled = self.control.handle_events(&mut self.camera, events);
+        handled
+    }
+
     fn add_render_node<T: RenderNode + 'static>(&mut self, node: Rc<RefCell<T>>) {
         self.render_capables.push(node);
     }
