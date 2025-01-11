@@ -1,3 +1,5 @@
+use std::vec;
+
 use crate::traits::node_traits::*;
 
 use three_d::*;
@@ -60,7 +62,12 @@ impl SpinningMesh {
     }
 }
 
-impl Node for SpinningMesh {}
+impl Node for SpinningMesh {
+    fn get_children(&self) -> Vec<Box<dyn Node>> {
+        vec![]
+    }
+}
+
 impl HasRender for SpinningMesh {
     fn prepare_new_frame(&mut self) -> bool {
         if self.is_dirty {

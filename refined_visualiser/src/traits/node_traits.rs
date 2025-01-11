@@ -1,6 +1,18 @@
 use three_d::{RenderTarget, Camera, Light};
 
-pub trait Node {}
+pub trait Node {
+    fn get_children(&self) -> Vec<Box<dyn Node>>;
+}
+
+pub trait HasTypedChildren<T: Node> {
+    fn get_child(&self, idx: i32) -> &T;
+
+    fn get_child_mut(&self, idx: i32) -> &mut T;
+
+    fn get_children(&self) -> &Vec<T>;
+
+    fn get_children_mut(&self) -> &Vec<&mut T>;
+}
 
 pub trait HasEvents {
     fn event() -> bool;
