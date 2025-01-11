@@ -2,18 +2,16 @@ use clap::Parser;
 use mujoco_rs_sys::{mjv_makeScene, mjr_makeContext, mjvScene,
     render::{mjrContext, mjrRect, mjr_render}
 };
-use std::{cell::RefCell, num::NonZeroU32, rc::Rc, sync::{Arc, Mutex}, thread, time::Duration};
+use std::{num::NonZeroU32, sync::{Arc, Mutex}, thread, time::Duration};
 
 use glium::{
-    backend::{glutin::{self, simple_window_builder::GliumEventLoop}, Backend},
+    backend::glutin::simple_window_builder::GliumEventLoop,
     glutin::{config::ConfigTemplateBuilder, context::{ContextApi, ContextAttributesBuilder, NotCurrentGlContext, Version}, display::GetGlDisplay, prelude::GlDisplay, surface::{SurfaceAttributesBuilder, WindowSurface}},
     winit::{event::{Event, WindowEvent}, event_loop::EventLoop, raw_window_handle::HasWindowHandle, window::Window
     }, CapabilitiesSource, Display
 };
 
 use glutin_winit::DisplayBuilder;
-
-use takeable_option::Takeable;
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about=None)]

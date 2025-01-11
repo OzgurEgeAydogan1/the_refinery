@@ -11,6 +11,5 @@ mujoco-rs-sys = { path = "../../MuJoCo-Rust/mujoco-sys" }
 
 glium = { version = "0.36.0" }              
 glutin-winit = { version = "0.5" }
-takeable-option = { version = "0.5" }
 
 clap = { version = "4", features=["derive"] }
