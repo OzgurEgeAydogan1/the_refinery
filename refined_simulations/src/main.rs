@@ -1,10 +1,10 @@
 use clap::Parser;
-use mujoco_rs_sys::{mjr_makeContext, mjr_readPixels, mjtCatBit, mjvCamera, mjvOption, mjvPerturb, mjvScene, mjv_defaultFreeCamera, mjv_defaultOption, mjv_makeScene, mjv_updateScene, render::{mjrContext, mjrRect, mjr_render}
+use mujoco_rs_sys::{mjr_makeContext, mjr_overlay, mjr_readPixels, mjtCatBit, mjtFont, mjtGridPos, mjvCamera, mjvOption, mjvPerturb, mjvScene, mjv_defaultFreeCamera, mjv_defaultOption, mjv_makeScene, mjv_updateScene, render::{mjrContext, mjrRect, mjr_render}
 };
 use std::{default, num::NonZeroU32, sync::{Arc, Mutex}, thread, time::Duration};
 
 use glium::{
-    backend::glutin::simple_window_builder::GliumEventLoop, framebuffer::SimpleFrameBuffer, glutin::{config::ConfigTemplateBuilder, context::{ContextApi, ContextAttributesBuilder, NotCurrentGlContext, Version}, display::GetGlDisplay, prelude::GlDisplay, surface::{SurfaceAttributesBuilder, WindowSurface}}, texture::{DepthTexture2d, RawImage2d}, winit::{event::{self, ElementState, Event, KeyEvent, WindowEvent}, event_loop::EventLoop, keyboard::{Key, NamedKey}, raw_window_handle::HasWindowHandle, window::Window
+    backend::glutin::simple_window_builder::GliumEventLoop, framebuffer::SimpleFrameBuffer, glutin::{config::ConfigTemplateBuilder, context::{ContextApi, ContextAttributesBuilder, NotCurrentGlContext, Version}, display::GetGlDisplay, prelude::GlDisplay, surface::{SurfaceAttributesBuilder, WindowSurface}}, texture::{DepthTexture2d, RawImage2d, Texture1dDataSource}, winit::{event::{self, ElementState, Event, KeyEvent, WindowEvent}, event_loop::EventLoop, keyboard::{Key, NamedKey}, raw_window_handle::HasWindowHandle, window::Window
     }, Display, Surface
 };
 
@@ -148,6 +148,9 @@ fn main() {
 
                     {
                         let locked_sim = sim.lock().unwrap();
+                        let timestamp = format!("Time = {:.3}", locked_sim.state.time());
+                        // Need to include \0 end string character as we will send this as a raw C-string
+                        let null_str = "\0";
                         unsafe {
                             // Update the camera / scene etc.
                             mjv_updateScene(
@@ -160,6 +163,8 @@ fn main() {
                                 &mut scn);
                             // Render to a framebuffer
                             mjr_render(viewport, &mut scn, &con);
+                            // Overlay text
+                            mjr_overlay(mjtFont::NORMAL as i32, mjtGridPos::TOPLEFT as i32, viewport, timestamp.as_ptr() as *const i8, null_str.as_ptr() as *const i8, &con);
                             // Copy the framebuffer data to our own RGB array
                             mjr_readPixels(rgb_data.as_mut_ptr(), depth_data.as_mut_ptr(), viewport, &con);
                         }
