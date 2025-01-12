@@ -1,34 +1,34 @@
 use num_traits::Float;
 
 pub struct SpringModel<F>
-    where F: Float
+where
+    F: Float,
 {
-    spring_constant : F,
-    min_extension : F,
-    max_extension : F,
-    current_extension : F,
-    zero_force : F,
+    spring_constant: F,
+    min_extension: F,
+    max_extension: F,
+    current_extension: F,
+    zero_force: F,
 }
 
-impl<F: Float> SpringModel<F>
-{
-    pub fn new(spring_constant : F, min : F, max : F) -> Self {
-        SpringModel {
-            spring_constant : spring_constant,
-            min_extension : min,
-            max_extension : max,
-            current_extension : min,
-            zero_force : F::zero(),
-        }
-    }
-
-    pub fn new_with_min_force(spring_constant : F, min : F, max : F, min_force : F) -> Self {
+impl<F: Float> SpringModel<F> {
+    pub fn new(spring_constant: F, min: F, max: F) -> Self {
         SpringModel {
             spring_constant: spring_constant,
             min_extension: min,
             max_extension: max,
             current_extension: min,
-            zero_force: min_force
+            zero_force: F::zero(),
+        }
+    }
+
+    pub fn new_with_min_force(spring_constant: F, min: F, max: F, min_force: F) -> Self {
+        SpringModel {
+            spring_constant: spring_constant,
+            min_extension: min,
+            max_extension: max,
+            current_extension: min,
+            zero_force: min_force,
         }
     }
 
@@ -36,7 +36,7 @@ impl<F: Float> SpringModel<F>
         self.current_extension
     }
 
-    pub fn set_pos(&mut self, pos : F) {
+    pub fn set_pos(&mut self, pos: F) {
         self.current_extension = pos.clamp(self.min_extension, self.max_extension);
     }
 
@@ -63,9 +63,9 @@ mod tests {
 
     #[test]
     fn hookes_law() {
-        let k : f32 = 10.;
-        let min : f32 = 0.;
-        let max : f32 = 10.;
+        let k: f32 = 10.;
+        let min: f32 = 0.;
+        let max: f32 = 10.;
         let mut model = SpringModel::new(k, min, max);
 
         let mut pos = 0.3;
@@ -86,13 +86,13 @@ mod tests {
 
     #[test]
     fn pre_wound() {
-        let k : f64 = 5.;
-        let min : f64 = 0.3;
-        let max : f64 = 27.8;
-        let min_f : f64 = 10.2;
+        let k: f64 = 5.;
+        let min: f64 = 0.3;
+        let max: f64 = 27.8;
+        let min_f: f64 = 10.2;
         let mut model = SpringModel::new_with_min_force(k, min, max, min_f);
 
-        let pos : f64 = 17.;
+        let pos: f64 = 17.;
         model.set_pos(pos);
         assert_eq!(model.pos(), pos);
         assert_eq!(model.force(), k * (pos - min) + min_f);

@@ -1,5 +1,5 @@
-use sophus::lie as lie;
 use nalgebra as na;
+use sophus::lie;
 
 use crate::precision::REAL;
 

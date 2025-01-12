@@ -16,12 +16,9 @@ pub struct SpinningMesh {
 
 impl SpinningMesh {
     pub async fn new(obj_path: &str, context: &Context) -> Self {
-        let mut loaded = if let Ok(loaded) =
-            three_d_asset::io::load_async(&[obj_path]).await
-        {
+        let mut loaded = if let Ok(loaded) = three_d_asset::io::load_async(&[obj_path]).await {
             loaded
-        }
-        else {
+        } else {
             panic!("Couldn't load '{obj_path}'");
         };
         let mut cpu_model: CpuModel = loaded.deserialize(".obj").unwrap();
@@ -79,13 +76,7 @@ impl HasRender for SpinningMesh {
         self.is_dirty
     }
 
-    fn render(
-            &mut self,
-            target: &RenderTarget,
-            camera: &Camera,
-            lights: &[&dyn Light]
-        )
-    {
+    fn render(&mut self, target: &RenderTarget, camera: &Camera, lights: &[&dyn Light]) {
         self.is_dirty = false;
         target.render(camera, self.model.into_iter(), lights);
     }

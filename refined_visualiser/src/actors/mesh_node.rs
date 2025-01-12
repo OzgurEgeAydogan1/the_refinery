@@ -91,12 +91,11 @@ impl HasRender for MeshNode {
     }
 
     fn render(
-            &mut self,
-            target: &three_d::RenderTarget,
-            camera: &three_d::Camera,
-            lights: &[&dyn three_d::Light]
-        )
-    {
+        &mut self,
+        target: &three_d::RenderTarget,
+        camera: &three_d::Camera,
+        lights: &[&dyn three_d::Light],
+    ) {
         self.is_dirty = false;
         if let Some(model) = &self.model {
             target.render(camera, model.into_iter(), lights);

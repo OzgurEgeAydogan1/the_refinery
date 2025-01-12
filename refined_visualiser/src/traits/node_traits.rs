@@ -1,4 +1,4 @@
-use three_d::{RenderTarget, Camera, Light};
+use three_d::{Camera, Light, RenderTarget};
 
 pub trait Node {
     fn get_children(&self) -> Vec<Box<dyn Node>>;
@@ -25,12 +25,7 @@ pub trait HasRender {
     fn prepare_new_frame(&mut self) -> bool;
 
     /// Called when we are ready to actually render the node
-    fn render(
-        &mut self,
-        target: &RenderTarget,
-        camera: &Camera,
-        lights: &[&dyn Light]
-    );
+    fn render(&mut self, target: &RenderTarget, camera: &Camera, lights: &[&dyn Light]);
 }
 
 pub trait HasPhysics {
@@ -40,6 +35,6 @@ pub trait HasPhysics {
 }
 
 pub trait RenderNode: Node + HasRender {}
-impl <T: Node + HasRender> RenderNode for T {}
+impl<T: Node + HasRender> RenderNode for T {}
 pub trait PhysicsNode: Node + HasPhysics {}
-impl <T: Node + HasPhysics> PhysicsNode for T {}
+impl<T: Node + HasPhysics> PhysicsNode for T {}

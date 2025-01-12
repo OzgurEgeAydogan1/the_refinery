@@ -1,12 +1,12 @@
-use crate::traits::world_traits::*;
 use super::physics_world::PhysicsWorld;
+use crate::traits::world_traits::*;
 
 use three_d::*;
 
 use crate::traits::node_traits::*;
 
-use std::rc::Rc;
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use std::time::Instant;
 
@@ -31,7 +31,8 @@ impl RenderWorld {
         let window = Window::new(WindowSettings {
             title: "Empty World".to_string(),
             ..Default::default()
-        }).unwrap();
+        })
+        .unwrap();
         let context = window.gl();
         let camera = Camera::new_perspective(
             window.viewport(),
@@ -40,14 +41,14 @@ impl RenderWorld {
             vec3(0.0, 1.0, 0.0),
             degrees(45.),
             0.1,
-            100.0
+            100.0,
         );
-        
+
         let directional_light = DirectionalLight::new(
             &context,
             2.0,
             Srgba::WHITE,
-            &vec3(-0.2, -1.0, -0.2).normalize()
+            &vec3(-0.2, -1.0, -0.2).normalize(),
         );
 
         let lights: Vec<Box<dyn Light>> = vec![Box::new(directional_light)];
@@ -70,15 +71,16 @@ impl RenderWorld {
 
     pub fn new_with_parameters(
         physics_world: PhysicsWorld,
-        camera : Camera,
+        camera: Camera,
         lights: Vec<Box<dyn Light>>,
         control: FlyControl,
-        background_color: ClearState) -> RenderWorld
-    {
+        background_color: ClearState,
+    ) -> RenderWorld {
         let window = Window::new(WindowSettings {
             title: "Empty World".to_string(),
             ..Default::default()
-        }).unwrap();
+        })
+        .unwrap();
         let context = window.gl();
 
         Self {
@@ -160,7 +162,8 @@ impl WorldWithRendering for RenderWorld {
             // Collect lights
             let lights: Vec<&dyn Light> = self.lights.iter().map(|x| &**x).collect();
             self.render_capables.iter_mut().for_each(|node| {
-                node.borrow_mut().render(&frame_input.screen(), &self.camera, &lights);
+                node.borrow_mut()
+                    .render(&frame_input.screen(), &self.camera, &lights);
             });
         }
         FrameOutput {

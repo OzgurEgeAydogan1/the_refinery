@@ -2,14 +2,15 @@ use three_d::*;
 
 use super::node_traits::*;
 
-use std::rc::Rc;
 use std::cell::RefCell;
+use std::rc::Rc;
 
 pub trait World {
     fn update_physics(&mut self, dt: f32);
 
     fn add_node<N: Node + 'static>(&mut self, node: N) -> WorldBuilder<N, Self>
-        where Self: Sized;
+    where
+        Self: Sized;
 
     fn add_physics_node<T: PhysicsNode + 'static>(&mut self, node: Rc<RefCell<T>>);
 
@@ -36,7 +37,9 @@ impl<'constructor, N: PhysicsNode + 'static, W: World> WorldBuilder<'constructor
     }
 }
 
-impl<'constructor, N: RenderNode + 'static, W: World + WorldWithRendering> WorldBuilder<'constructor, N, W> {
+impl<'constructor, N: RenderNode + 'static, W: World + WorldWithRendering>
+    WorldBuilder<'constructor, N, W>
+{
     pub fn has_rendering(&mut self) -> &mut Self {
         self.world.add_render_node(self.node.clone());
         self
