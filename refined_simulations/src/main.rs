@@ -4,7 +4,7 @@ use mujoco_rs_sys::{mjr_makeContext, mjr_readPixels, mjtCatBit, mjvCamera, mjvOp
 use std::{default, num::NonZeroU32, sync::{Arc, Mutex}, thread, time::Duration};
 
 use glium::{
-    backend::glutin::simple_window_builder::GliumEventLoop, framebuffer::SimpleFrameBuffer, glutin::{config::ConfigTemplateBuilder, context::{ContextApi, ContextAttributesBuilder, NotCurrentGlContext, Version}, display::GetGlDisplay, prelude::GlDisplay, surface::{SurfaceAttributesBuilder, WindowSurface}}, texture::{DepthTexture2d, RawImage2d}, winit::{event::{Event, WindowEvent}, event_loop::EventLoop, raw_window_handle::HasWindowHandle, window::Window
+    backend::glutin::simple_window_builder::GliumEventLoop, framebuffer::SimpleFrameBuffer, glutin::{config::ConfigTemplateBuilder, context::{ContextApi, ContextAttributesBuilder, NotCurrentGlContext, Version}, display::GetGlDisplay, prelude::GlDisplay, surface::{SurfaceAttributesBuilder, WindowSurface}}, texture::{DepthTexture2d, RawImage2d}, winit::{event::{self, ElementState, Event, KeyEvent, WindowEvent}, event_loop::EventLoop, keyboard::{Key, NamedKey}, raw_window_handle::HasWindowHandle, window::Window
     }, Display, Surface
 };
 
@@ -84,7 +84,6 @@ fn build_mujoco_gl_render_pipeline(event_loop: &impl GliumEventLoop)
 }
 
 fn main() {
-    println!("1");
     let args = Args::parse();
 
     let event_loop = EventLoop::builder()
@@ -112,6 +111,9 @@ fn main() {
         mjv_defaultOption(&mut opt);
         mjv_defaultFreeCamera(sim.lock().unwrap().model.ptr(), &mut cam);
     }
+
+    // Step sim once to make sure data is propagated
+    sim.lock().unwrap().step();
 
     // Simulating flag
     let is_simulating = Arc::new(Mutex::new(false));
@@ -146,11 +148,8 @@ fn main() {
 
                     {
                         let locked_sim = sim.lock().unwrap();
-                        locked_sim.step();
-                        println!("---");
-                        println!("time: {}, xpos: {:?}", locked_sim.state.time(), locked_sim.xpos());
-                        println!("{}", rgb_data.iter().fold(0u64, |sum, i| sum + (*i as u64)));
                         unsafe {
+                            // Update the camera / scene etc.
                             mjv_updateScene(
                                 locked_sim.model.ptr(),
                                 locked_sim.state.ptr(),
@@ -164,7 +163,6 @@ fn main() {
                             // Copy the framebuffer data to our own RGB array
                             mjr_readPixels(rgb_data.as_mut_ptr(), depth_data.as_mut_ptr(), viewport, &con);
                         }
-                        println!("{}", rgb_data.iter().fold(0u64, |sum, i| sum + (*i as u64)));
                     }
 
                     let color_image = RawImage2d::from_raw_rgb(
@@ -173,6 +171,19 @@ fn main() {
                     color_texture.as_surface().fill(&target, glium::uniforms::MagnifySamplerFilter::Linear);
 
                     target.finish().unwrap();
+                },
+                WindowEvent::KeyboardInput { event, .. } => {
+                    if event.logical_key == NamedKey::Space {
+                        if event.state.is_pressed() {
+                            let mut locked_value = is_simulating.lock().unwrap();
+                            *locked_value = !*locked_value;
+                        }
+                    }
+                    else if event.logical_key == NamedKey::Escape {
+                        if event.state.is_pressed() {
+                            window_target.exit();
+                        }
+                    }
                 },
                 _ => {}
             },
