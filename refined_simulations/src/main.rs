@@ -1,14 +1,11 @@
 use clap::Parser;
-use mujoco_rs_sys::{mjv_makeScene, mjr_makeContext, mjvScene,
-    render::{mjrContext, mjrRect, mjr_render}
+use mujoco_rs_sys::{mjr_makeContext, mjr_readPixels, mjtCatBit, mjvCamera, mjvOption, mjvPerturb, mjvScene, mjv_defaultFreeCamera, mjv_defaultOption, mjv_makeScene, mjv_updateScene, render::{mjrContext, mjrRect, mjr_render}
 };
-use std::{num::NonZeroU32, sync::{Arc, Mutex}, thread, time::Duration};
+use std::{default, num::NonZeroU32, sync::{Arc, Mutex}, thread, time::Duration};
 
 use glium::{
-    backend::glutin::simple_window_builder::GliumEventLoop,
-    glutin::{config::ConfigTemplateBuilder, context::{ContextApi, ContextAttributesBuilder, NotCurrentGlContext, Version}, display::GetGlDisplay, prelude::GlDisplay, surface::{SurfaceAttributesBuilder, WindowSurface}},
-    winit::{event::{Event, WindowEvent}, event_loop::EventLoop, raw_window_handle::HasWindowHandle, window::Window
-    }, CapabilitiesSource, Display
+    backend::glutin::simple_window_builder::GliumEventLoop, framebuffer::SimpleFrameBuffer, glutin::{config::ConfigTemplateBuilder, context::{ContextApi, ContextAttributesBuilder, NotCurrentGlContext, Version}, display::GetGlDisplay, prelude::GlDisplay, surface::{SurfaceAttributesBuilder, WindowSurface}}, texture::{DepthTexture2d, RawImage2d}, winit::{event::{Event, WindowEvent}, event_loop::EventLoop, raw_window_handle::HasWindowHandle, window::Window
+    }, Display, Surface
 };
 
 use glutin_winit::DisplayBuilder;
@@ -32,7 +29,7 @@ fn loop_physics(sim: Arc<Mutex<mujoco_rust::Simulation>>, is_simulating: Arc<Mut
     }
 }
 
-fn build_default_gl_render_pipeline(event_loop: &impl GliumEventLoop)
+fn build_mujoco_gl_render_pipeline(event_loop: &impl GliumEventLoop)
     -> (glium::winit::window::Window, glium::Display<WindowSurface>)
 {
     let window_attributes = Window::default_attributes();
@@ -93,22 +90,15 @@ fn main() {
     let event_loop = EventLoop::builder()
         .build().expect("Failed to build event loop");
     // Build the rendering window
-    let (window, display) = build_default_gl_render_pipeline(&event_loop);
-
-    let version = display.get_opengl_version_string();
-    let extensions = display.get_extensions();
-    println!("Version: {version}");
-    if !extensions.gl_arb_framebuffer_object {
-        panic!("Does not support GL ARB Framebuffer Object!");
-    }
-    else {
-        println!("Supports GL ARB Framebuffer Object");
-    }
-    println!("Context loss possibility: {}", display.is_context_loss_possible());
+    let (window, display) = build_mujoco_gl_render_pipeline(&event_loop);
 
     // Setup MuJoCo
     let model = mujoco_rust::Model::from_xml(args.xml).expect("Failed to load XML!");
     let sim = Arc::new(Mutex::new(mujoco_rust::Simulation::new(model)));
+
+    let mut opt: mjvOption = Default::default();
+    let mut cam: mjvCamera = Default::default();
+    let pert: mjvPerturb = Default::default();
     // 1000 is the max number of objects
     let mut scn: mjvScene = Default::default();
     unsafe {
@@ -117,6 +107,10 @@ fn main() {
     let mut con: mjrContext = Default::default();
     unsafe {
         mjr_makeContext(sim.lock().unwrap().model.ptr(), &mut con, 11);
+    }
+    unsafe {
+        mjv_defaultOption(&mut opt);
+        mjv_defaultFreeCamera(sim.lock().unwrap().model.ptr(), &mut cam);
     }
 
     // Simulating flag
@@ -130,10 +124,10 @@ fn main() {
     });
 
     // Start the main rendering loop
-    let _ = event_loop.run(move |event, _| {
+    let _ = event_loop.run(move |event, window_target| {
         match event {
             Event::WindowEvent{event, ..} => match event {
-                WindowEvent::CloseRequested => return,
+                WindowEvent::CloseRequested => window_target.exit(),
                 WindowEvent::RedrawRequested => {
                     let window_size = window.inner_size();
                     let viewport = mjrRect {
@@ -143,15 +137,48 @@ fn main() {
                         height: window_size.height as i32,
                     };
 
+                    let num_pixels: usize = (window_size.width * window_size.height) as usize;
+
+                    let mut rgb_data = vec![0u8; num_pixels * 3];
+                    let mut depth_data = vec![0.0f32; num_pixels];
+
+                    let target = display.draw();
+
                     {
                         let locked_sim = sim.lock().unwrap();
-                        let data = locked_sim.state.ptr();
+                        locked_sim.step();
+                        println!("---");
+                        println!("time: {}, xpos: {:?}", locked_sim.state.time(), locked_sim.xpos());
+                        println!("{}", rgb_data.iter().fold(0u64, |sum, i| sum + (*i as u64)));
                         unsafe {
+                            mjv_updateScene(
+                                locked_sim.model.ptr(),
+                                locked_sim.state.ptr(),
+                                &mut opt,
+                                &pert,
+                                &mut cam,
+                                mjtCatBit::ALL as i32,
+                                &mut scn);
+                            // Render to a framebuffer
                             mjr_render(viewport, &mut scn, &con);
+                            // Copy the framebuffer data to our own RGB array
+                            mjr_readPixels(rgb_data.as_mut_ptr(), depth_data.as_mut_ptr(), viewport, &con);
                         }
+                        println!("{}", rgb_data.iter().fold(0u64, |sum, i| sum + (*i as u64)));
                     }
-                }
+
+                    let color_image = RawImage2d::from_raw_rgb(
+                        rgb_data, (window_size.width, window_size.height));
+                    let color_texture: glium::Texture2d = glium::Texture2d::new(&display, color_image).unwrap();
+                    color_texture.as_surface().fill(&target, glium::uniforms::MagnifySamplerFilter::Linear);
+
+                    target.finish().unwrap();
+                },
                 _ => {}
+            },
+            // Request redraw to have continuous rendering
+            Event::AboutToWait => {
+                window.request_redraw();
             },
             _ => {}
         }
