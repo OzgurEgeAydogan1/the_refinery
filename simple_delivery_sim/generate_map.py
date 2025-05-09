@@ -1,8 +1,9 @@
 from src.get_map import get_map
-from src.visualise_map import visualise_map
+from src.visualise_map import run_map_visualisation
 
-location = "Tokyo, Japan"
-graph = get_map(location, distance=1000)
+latitude = 34.676293
+longitude = -84.519354
+graph = get_map(latitude, longitude, distance=1000)
 
 if graph:
-    visualise_map(graph)
+    run_map_visualisation(graph)

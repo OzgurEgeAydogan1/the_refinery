@@ -1,7 +1,7 @@
 import osmnx as ox
 
 
-def get_map(location: str, distance: int = 1000):
+def get_map(lat: float, lon: float, distance: int = 1000):
     """
     Fetches a map of the specified location using OpenStreetMap data.
 
@@ -13,8 +13,8 @@ def get_map(location: str, distance: int = 1000):
         networkx.MultiDiGraph: The graph representation of the map.
     """
     try:
-        graph = ox.graph_from_place(
-            location, network_type="drive", dist=distance)
+        graph = ox.graph_from_point(
+            (lat, lon), distance, network_type="drive")
         return graph
     except Exception as e:
         print(f"Error fetching map: {e}")
