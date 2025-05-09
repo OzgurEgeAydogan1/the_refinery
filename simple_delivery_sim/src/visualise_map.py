@@ -3,6 +3,7 @@ import folium
 import tempfile
 
 from PyQt5.QtWidgets import QMainWindow, QApplication, QVBoxLayout, QWidget
+from PyQt5.QtCore import QUrl
 from PyQt5.QtWebEngineWidgets import QWebEngineView
 import sys
 
@@ -15,10 +16,6 @@ class MapWindow(QMainWindow):
 
         map_file = self.make_tmp_file(graph)
 
-        self.setCentralWidget(self.web_view)
-        self.setWindowTitle("Map Viewer")
-        self.setGeometry(100, 100, 800, 600)
-
         # Create a central widget and layout
         central_widget = QWidget()
         layout = QVBoxLayout()
@@ -27,7 +24,7 @@ class MapWindow(QMainWindow):
 
         # Create a QWebEngineView to display the map
         web_view = QWebEngineView()
-        web_view.load(f"file://{map_file}")
+        web_view.load(QUrl.fromLocalFile(map_file))
         layout.addWidget(web_view)
 
     def make_tmp_file(self, graph):

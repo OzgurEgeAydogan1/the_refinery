@@ -1,9 +1,10 @@
 from src.get_map import get_map
 from src.visualise_map import run_map_visualisation
 
-latitude = 34.676293
-longitude = -84.519354
-graph = get_map(latitude, longitude, distance=1000)
+latitude = 35.60609690772118
+longitude = 139.73232924782576
+distance = 1000
+graph = get_map(latitude, longitude, distance=distance)
 
 if graph:
     run_map_visualisation(graph)
