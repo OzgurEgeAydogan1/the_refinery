@@ -13,4 +13,4 @@ if graph:
 
     tsp_route = find_shortest_route_visiting_all(graph, delivery_points)
 
-    run_map_visualisation(graph, delivery_points=delivery_points)
+    run_map_visualisation(graph, delivery_points=delivery_points, tsp_route=tsp_route)
