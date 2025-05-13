@@ -51,7 +51,6 @@ class MapWindow(QMainWindow):
                 # Get the coordinates of the current and next node
                 node_start = graph.nodes[tsp_route[i]]
                 node_end = graph.nodes[tsp_route[i + 1]]
-                print(f"Drawing route from {tsp_route[i]} to {tsp_route[i + 1]}")
 
                 # Extract latitude and longitude
                 start_coords = (node_start['y'], node_start['x'])
