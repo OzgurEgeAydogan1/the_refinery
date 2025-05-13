@@ -1,4 +1,5 @@
 import osmnx as ox
+import networkx as nx
 import folium
 import tempfile
 
@@ -48,20 +49,23 @@ class MapWindow(QMainWindow):
         # Add the route with arrows
         if tsp_route:
             for i in range(len(tsp_route) - 1):
-                # Get the coordinates of the current and next node
-                node_start = graph.nodes[tsp_route[i]]
-                node_end = graph.nodes[tsp_route[i + 1]]
+                # Get the current and next node in the route
+                current_node = tsp_route[i]
+                next_node = tsp_route[i + 1]
 
-                # Extract latitude and longitude
-                start_coords = (node_start['y'], node_start['x'])
-                end_coords = (node_end['y'], node_end['x'])
+                # Find the shortest path between the nodes
+                shortest_path = nx.shortest_path(graph, source=current_node, target=next_node, weight="length")
 
-                # Draw a line for the route
-                folium.PolyLine([start_coords, end_coords], color="green", weight=3, opacity=1).add_to(folium_map)
+                # Extract the coordinates of all nodes along the shortest path
+                path_coords = [(graph.nodes[node]['y'], graph.nodes[node]['x']) for node in shortest_path]
 
-                # Add an arrow to indicate direction
+                # Draw the polyline for the shortest path
+                folium.PolyLine(path_coords, color="green", weight=6, opacity=0.75).add_to(folium_map)
+
+                # Add an arrow to indicate direction at the midpoint of the path
+                midpoint_index = len(path_coords) // 2
                 folium.Marker(
-                    location=((start_coords[0] + end_coords[0]) / 2, (start_coords[1] + end_coords[1]) / 2),
+                    location=path_coords[midpoint_index],
                     icon=folium.DivIcon(html='<div style="transform: rotate(45deg); font-size: 16px;">➡️</div>')
                 ).add_to(folium_map)
 
