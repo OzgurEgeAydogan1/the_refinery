@@ -11,6 +11,6 @@ graph = get_map(latitude, longitude, distance=distance, network_type="drive")
 if graph:
     delivery_points = generate_random_delivery_points(graph, num_points=100)
 
-    tsp_route = find_shortest_route_visiting_all(graph, delivery_points)
+    tsp_route = find_shortest_route_visiting_all(graph, delivery_points, latitude, longitude)
 
     run_map_visualisation(graph, delivery_points=delivery_points, tsp_route=tsp_route)

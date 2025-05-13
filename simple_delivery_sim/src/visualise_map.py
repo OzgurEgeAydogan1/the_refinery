@@ -2,6 +2,7 @@ import osmnx as ox
 import networkx as nx
 import folium
 import tempfile
+import math
 
 from PyQt5.QtWidgets import QMainWindow, QApplication, QVBoxLayout, QWidget
 from PyQt5.QtCore import QUrl
@@ -61,13 +62,6 @@ class MapWindow(QMainWindow):
 
                 # Draw the polyline for the shortest path
                 folium.PolyLine(path_coords, color="green", weight=6, opacity=0.75).add_to(folium_map)
-
-                # Add an arrow to indicate direction at the midpoint of the path
-                midpoint_index = len(path_coords) // 2
-                folium.Marker(
-                    location=path_coords[midpoint_index],
-                    icon=folium.DivIcon(html='<div style="transform: rotate(45deg); font-size: 16px;">➡️</div>')
-                ).add_to(folium_map)
 
         # Save the map to a temporary HTML file
         with tempfile.NamedTemporaryFile(suffix=".html", delete=False) as tmp_file:

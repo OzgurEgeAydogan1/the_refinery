@@ -27,7 +27,7 @@ def find_shortest_route(graph, point_a, point_b):
         return None
 
 
-def find_shortest_route_visiting_all(graph, delivery_points):
+def find_shortest_route_visiting_all(graph, delivery_points, start_lat, start_lon):
     """
     Finds a heuristic shortest route that visits all delivery points.
 
@@ -46,7 +46,7 @@ def find_shortest_route_visiting_all(graph, delivery_points):
         ]
 
         # Start with the first node
-        route = [nodes.pop(0)]
+        route = [ox.distance.nearest_nodes(graph, start_lon, start_lat)]
 
         # Greedy TSP heuristic: Visit the nearest unvisited node
         while nodes:
@@ -54,6 +54,8 @@ def find_shortest_route_visiting_all(graph, delivery_points):
             next_node = min(nodes, key=lambda node: nx.shortest_path_length(graph, current_node, node, weight="length"))
             route.append(next_node)
             nodes.remove(next_node)
+
+        nodes.append(route[0])  # Return to the starting point
 
         return route
     except Exception as e:
