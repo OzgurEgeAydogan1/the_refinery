@@ -9,12 +9,12 @@ import sys
 
 
 class MapWindow(QMainWindow):
-    def __init__(self, graph):
+    def __init__(self, graph, delivery_points=None):
         super().__init__()
         self.setWindowTitle("Map Visualization")
         self.setGeometry(100, 100, 800, 600)
 
-        map_file = self.make_tmp_file(graph)
+        map_file = self.make_tmp_file(graph, delivery_points)
 
         # Create a central widget and layout
         central_widget = QWidget()
@@ -27,7 +27,7 @@ class MapWindow(QMainWindow):
         web_view.load(QUrl.fromLocalFile(map_file))
         layout.addWidget(web_view)
 
-    def make_tmp_file(self, graph):
+    def make_tmp_file(self, graph, delivery_points):
         # Convert the graph to a GeoDataFrame
         nodes, edges = ox.graph_to_gdfs(graph)
 
@@ -43,13 +43,18 @@ class MapWindow(QMainWindow):
             folium.PolyLine(
                 points, color="blue", weight=2.5, opacity=1).add_to(folium_map)
 
+        # Add random points to the map
+        if delivery_points:
+            for lat, lon in delivery_points:
+                folium.Marker(location=(lat, lon), icon=folium.Icon(color="red")).add_to(folium_map)
+
         # Save the map to a temporary HTML file
         with tempfile.NamedTemporaryFile(suffix=".html", delete=False) as tmp_file:
             folium_map.save(tmp_file.name)
             return tmp_file.name
 
 
-def run_map_visualisation(graph):
+def run_map_visualisation(graph, delivery_points=None):
     """
     Visualizes the map using Folium and opens it in a browser window.
 
@@ -60,6 +65,6 @@ def run_map_visualisation(graph):
         None
     """
     app = QApplication(sys.argv)
-    window = MapWindow(graph)
+    window = MapWindow(graph, delivery_points=delivery_points)
     window.show()
     sys.exit(app.exec_())
