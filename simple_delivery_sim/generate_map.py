@@ -1,12 +1,15 @@
 from src.get_map import get_map
-from src.visualise_map import run_map_visualisation
 from src.generate_random_delivery_points import generate_random_delivery_points
 from src.route_planning import find_shortest_route_visiting_all, find_hub_and_spoke_routes
+from src.visualise_map import run_map_visualisation
+from src.animate_route import run_animated_map_visualisation
 
 latitude = 35.60609690772118
 longitude = 139.73232924782576
 distance = 1000
 graph = get_map(latitude, longitude, distance=distance, network_type="drive")
+
+animate = True
 
 if graph:
     delivery_points = generate_random_delivery_points(graph, num_points=100)
@@ -17,4 +20,7 @@ if graph:
     for route in hns_routes:
         hns_route_agg.extend(route)
 
-    run_map_visualisation(graph, delivery_points=delivery_points, tsp_route=hnp_route_agg)
+    if animate:
+        run_animated_map_visualisation(graph, tsp_route=hns_route_agg)
+    else:
+        run_map_visualisation(graph, delivery_points=delivery_points, tsp_route=hns_route_agg)
