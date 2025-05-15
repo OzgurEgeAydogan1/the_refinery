@@ -61,3 +61,43 @@ def find_shortest_route_visiting_all(graph, delivery_points, start_lat, start_lo
     except Exception as e:
         print(f"Error finding shortest route visiting all points: {e}")
         return None
+
+
+def find_hub_and_spoke_routes(graph, delivery_points, start_lat, start_lon, stops_per_route=1):
+    """
+    Finds hub-and-spoke routes for delivery points.
+
+    Args:
+        graph (networkx.MultiDiGraph): The graph representation of the map.
+        delivery_points (list): A list of (latitude, longitude) tuples representing delivery points.
+
+    Returns:
+        list: A list of routes for each delivery point.
+    """
+    try:
+        # Find the nearest nodes for all delivery points
+        nodes = [
+            ox.distance.nearest_nodes(graph, point[1], point[0])
+            for point in delivery_points
+        ]
+
+        # Start with the first node
+        start_node = ox.distance.nearest_nodes(graph, start_lon, start_lat)
+
+        # Create a route for each delivery point
+        routes = []
+        while nodes:
+            route = [start_node]
+            # Pick the nearest unvisited node
+            while len(route) < stops_per_route+1 and nodes:
+                current_node = route[-1]
+                next_node = min(nodes, key=lambda node: nx.shortest_path_length(graph, current_node, node, weight="length"))
+                route.append(next_node)
+                nodes.remove(next_node)
+            current_route = route + [start_node]  # Return to the starting point
+            routes.append(current_route)
+
+        return routes
+    except Exception as e:
+        print(f"Error finding hub-and-spoke routes: {e}")
+        return None
