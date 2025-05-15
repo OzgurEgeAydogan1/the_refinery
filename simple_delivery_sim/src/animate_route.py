@@ -27,7 +27,7 @@ class AnimatedMapWindow(QMainWindow):
 
         self.graph = graph
         self.tsp_route = tsp_route
-        self.delay = delay
+        self.delay = int(delay)
         self.last_n = last_n
         self.current_index = 0
 
