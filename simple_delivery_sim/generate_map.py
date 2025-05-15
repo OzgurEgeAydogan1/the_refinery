@@ -10,6 +10,7 @@ distance = 1000
 graph = get_map(latitude, longitude, distance=distance, network_type="drive")
 
 animate = True
+fps = 15.
 
 if graph:
     delivery_points = generate_random_delivery_points(graph, num_points=100)
@@ -21,6 +22,6 @@ if graph:
         hns_route_agg.extend(route)
 
     if animate:
-        run_animated_map_visualisation(graph, tsp_route=hns_route_agg)
+        run_animated_map_visualisation(graph, tsp_route=hns_route_agg, delay=1000./fps)
     else:
         run_map_visualisation(graph, delivery_points=delivery_points, tsp_route=hns_route_agg)
