@@ -2,7 +2,8 @@ import osmnx as ox
 import networkx as nx
 import folium
 import tempfile
-import math
+import matplotlib.pyplot as plt
+import numpy as np
 
 from PyQt5.QtWidgets import QMainWindow, QApplication, QVBoxLayout, QWidget
 from PyQt5.QtCore import QUrl
@@ -85,3 +86,58 @@ def run_map_visualisation(graph, delivery_points=None, tsp_route=None):
     window = MapWindow(graph, delivery_points=delivery_points, tsp_route=tsp_route)
     window.show()
     sys.exit(app.exec_())
+
+
+def visualize_clusters(graph, group_centers, groups):
+    """
+    Visualizes the clusters, their points, and their centers.
+
+    Args:
+        graph (networkx.MultiDiGraph): The graph representation of the map.
+        group_centers (list): A list of indices representing cluster centers.
+        groups (list): A list of sets, where each set contains the indices of graph members in a cluster.
+    """
+    # Convert points and centers to NumPy arrays for easier plotting
+    centers_array = np.array([[graph.nodes[idx]['y'], graph.nodes[idx]['x']] for idx in group_centers], dtype=float)
+    print(centers_array)
+    print(centers_array.shape)
+
+    # Create a scatter plot
+    plt.figure(figsize=(10, 8))
+    colors = plt.cm.get_cmap("tab20", len(groups))  # Use a colormap with enough colors for all clusters
+
+    for i, group in enumerate(groups):
+        # Extract the points in the current group
+        # Remember that the groups is the _route_ so includes the start and end points
+        group_points = np.array([
+            (graph.nodes[route[1]]['y'], graph.nodes[route[1]]['x']) for route in group])
+        plt.scatter(
+            group_points[:, 1],  # Longitude
+            group_points[:, 0],  # Latitude
+            label=f"Cluster {i + 1}",
+            s=50,
+            color=colors(i),
+            alpha=0.6,
+        )
+        # Plot the cluster center
+        avg_distance = 0
+        for route in group:
+            dx = centers_array[i, 0] - graph.nodes[route[0]]['y']
+            dy = centers_array[i, 1] - graph.nodes[route[0]]['x']
+            avg_distance += np.sqrt(dx**2 + dy**2) / len(group)
+        plt.scatter(
+            centers_array[i, 1],  # Longitude
+            centers_array[i, 0],  # Latitude
+            s=50,
+            color=colors(i),
+            marker="*",
+            alpha=0.6,
+        )
+
+    # Add labels and legend
+    plt.xlabel("Longitude")
+    plt.ylabel("Latitude")
+    plt.title("Cluster Visualization")
+    plt.legend()
+    plt.grid(True)
+    plt.show()
