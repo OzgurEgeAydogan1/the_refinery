@@ -1,3 +1,4 @@
+import time
 from itertools import product
 from src.get_map import get_map
 from src.generate_random_delivery_points import generate_random_delivery_points
@@ -23,8 +24,26 @@ all_params = [van_speed, van_stop_time_mins, robot_speed, robot_stop_time_mins, 
 if graph:
     delivery_points = generate_random_delivery_points(graph, num_points=num_packages)
 
+    # Calculate the total number of parameter combinations
+    total_combinations = len(list(product(*all_params)))
+    print(f"Total parameter combinations: {total_combinations}")
+
+    # Start timing
+    start_time = time.time()
+
     # Use itertools.product to generate all combinations of parameters
-    for vs, vstm, rs, rstm, rpr in product(*all_params):
+    for iteration, (vs, vstm, rs, rstm, rpr) in enumerate(product(*all_params), start=1):
+        # Calculate elapsed time
+        elapsed_time = time.time() - start_time
+
+        # Estimate remaining time
+        avg_time_per_iteration = elapsed_time / iteration
+        remaining_time = avg_time_per_iteration * (total_combinations - iteration)
+
+        # Print progress
+        print(f"Processing combination {iteration} of {total_combinations}...")
+        print(f"Estimated time remaining: {remaining_time:.2f} seconds")
+
         van_stop_time = vstm * 60  # Convert minutes to seconds
         robot_stop_time = rstm * 60  # Convert minutes to seconds
 
