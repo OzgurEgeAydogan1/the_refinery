@@ -1,4 +1,5 @@
 import time
+import csv
 from itertools import product
 from src.get_map import get_map
 from src.generate_random_delivery_points import generate_random_delivery_points
@@ -28,41 +29,55 @@ if graph:
     total_combinations = len(list(product(*all_params)))
     print(f"Total parameter combinations: {total_combinations}")
 
-    # Start timing
-    start_time = time.time()
+    # Create a results file
+    filename = f"oimachi_results_distance_{distance}_packages_{num_packages}.csv"
+    with open(filename, mode="w", newline="") as file:
+        writer = csv.writer(file)
+        # Write the header row
+        writer.writerow([
+            "Van Speed (km/h)", "Van Stop Time (mins)", "Robot Speed (km/h)",
+            "Robot Stop Time (mins)", "Robot Packages Per Route",
+            "Van Time (seconds)", "Robot Time (seconds)"
+        ])
 
-    # Use itertools.product to generate all combinations of parameters
-    for iteration, (vs, vstm, rs, rstm, rpr) in enumerate(product(*all_params), start=1):
-        # Calculate elapsed time
-        elapsed_time = time.time() - start_time
+        # Start timing
+        start_time = time.time()
 
-        # Estimate remaining time
-        avg_time_per_iteration = elapsed_time / iteration
-        remaining_time = avg_time_per_iteration * (total_combinations - iteration)
+        # Use itertools.product to generate all combinations of parameters
+        for iteration, (vs, vstm, rs, rstm, rpr) in enumerate(product(*all_params), start=1):
+            # Calculate elapsed time
+            elapsed_time = time.time() - start_time
 
-        # Print progress
-        print(f"Processing combination {iteration} of {total_combinations}...")
-        print(f"Estimated time remaining: {remaining_time:.2f} seconds")
+            # Estimate remaining time
+            avg_time_per_iteration = elapsed_time / iteration
+            remaining_time = avg_time_per_iteration * (total_combinations - iteration)
 
-        van_stop_time = vstm * 60  # Convert minutes to seconds
-        robot_stop_time = rstm * 60  # Convert minutes to seconds
+            # Print progress
+            print(f"Processing combination {iteration} of {total_combinations}...")
+            print(f"Estimated time remaining: {remaining_time:.2f} seconds")
 
-        print(f"Van speed: {vs} km/h, Van stop time: {vstm} mins, Robot speed: {rs} km/h, Robot stop time: {rstm} mins, Robot packages per route: {rpr}")
+            van_stop_time = vstm * 60  # Convert minutes to seconds
+            robot_stop_time = rstm * 60  # Convert minutes to seconds
 
-        # Calculate routes
-        tsp_route = find_shortest_route_visiting_all(graph, delivery_points, latitude, longitude)
-        hns_routes = find_hub_and_spoke_routes(graph, delivery_points, latitude, longitude, stops_per_route=rpr)
+            print(f"Van speed: {vs} km/h, Van stop time: {vstm} mins, Robot speed: {rs} km/h, Robot stop time: {rstm} mins, Robot packages per route: {rpr}")
 
-        # Aggregate hub-and-spoke routes
-        hns_route_agg = []
-        for route in hns_routes:
-            hns_route_agg.extend(route)
+            # Calculate routes
+            tsp_route = find_shortest_route_visiting_all(graph, delivery_points, latitude, longitude)
+            hns_routes = find_hub_and_spoke_routes(graph, delivery_points, latitude, longitude, stops_per_route=rpr)
 
-        # Estimate times
-        van_time = estimate_route_time(graph, tsp_route, max_speed=vs, stop_time=van_stop_time)
-        robot_time = estimate_route_time(graph, hns_route_agg, max_speed=rs, stop_time=robot_stop_time)
+            # Aggregate hub-and-spoke routes
+            hns_route_agg = []
+            for route in hns_routes:
+                hns_route_agg.extend(route)
 
-        # Print results
-        print(f"Estimated time for van route: {van_time:.2f} seconds")
-        print(f"Estimated time for robot route: {robot_time:.2f} seconds")
-        print(f"Number of robots to match van time: {robot_time / van_time:.2f}")
+            # Estimate times
+            van_time = estimate_route_time(graph, tsp_route, max_speed=vs, stop_time=van_stop_time)
+            robot_time = estimate_route_time(graph, hns_route_agg, max_speed=rs, stop_time=robot_stop_time)
+
+            # Write results to the file
+            writer.writerow([vs, vstm, rs, rstm, rpr, van_time, robot_time])
+
+            # Print results
+            print(f"Estimated time for van route: {van_time:.2f} seconds")
+            print(f"Estimated time for robot route: {robot_time:.2f} seconds")
+            print(f"Number of robots to match van time: {robot_time / van_time:.2f}")
