@@ -81,6 +81,7 @@ def find_hub_and_spoke_routes(graph, delivery_points, start_lat, start_lon, stop
             for point in delivery_points
         ]
 
+        print(f"Latitude: {start_lat}, Longitude: {start_lon}")
         # Start with the first node
         start_node = ox.distance.nearest_nodes(graph, start_lon, start_lat)
 

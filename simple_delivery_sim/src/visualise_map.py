@@ -99,12 +99,12 @@ def visualize_clusters(graph, group_centers, groups):
     """
     # Convert points and centers to NumPy arrays for easier plotting
     centers_array = np.array([[graph.nodes[idx]['y'], graph.nodes[idx]['x']] for idx in group_centers], dtype=float)
-    print(centers_array)
-    print(centers_array.shape)
 
     # Create a scatter plot
     plt.figure(figsize=(10, 8))
     colors = plt.cm.get_cmap("tab20", len(groups))  # Use a colormap with enough colors for all clusters
+
+    print(group_centers, groups)
 
     for i, group in enumerate(groups):
         # Extract the points in the current group
@@ -120,11 +120,6 @@ def visualize_clusters(graph, group_centers, groups):
             alpha=0.6,
         )
         # Plot the cluster center
-        avg_distance = 0
-        for route in group:
-            dx = centers_array[i, 0] - graph.nodes[route[0]]['y']
-            dy = centers_array[i, 1] - graph.nodes[route[0]]['x']
-            avg_distance += np.sqrt(dx**2 + dy**2) / len(group)
         plt.scatter(
             centers_array[i, 1],  # Longitude
             centers_array[i, 0],  # Latitude
@@ -133,6 +128,15 @@ def visualize_clusters(graph, group_centers, groups):
             marker="*",
             alpha=0.6,
         )
+
+        furthest = 0
+        avg_distance = 0
+        for route in group:
+            dist = nx.shortest_path_length(
+                graph, source=group_centers[i], target=route[1], weight="length")
+            avg_distance += dist / len(group)
+            furthest = max(furthest, dist)
+        print(f"Group: {i+1}, n: {len(group)}, avg dist: {avg_distance:0.2f} m, worst dist: {furthest:0.2f} m")
 
     # Add labels and legend
     plt.xlabel("Longitude")
