@@ -97,8 +97,10 @@ def visualize_clusters(graph, group_centers, groups):
         group_centers (list): A list of indices representing cluster centers.
         groups (list): A list of sets, where each set contains the indices of graph members in a cluster.
     """
+    # Discard the first value of the group centers, which is the depot
+    gc = group_centers[1:]
     # Convert points and centers to NumPy arrays for easier plotting
-    centers_array = np.array([[graph.nodes[idx]['y'], graph.nodes[idx]['x']] for idx in group_centers], dtype=float)
+    centers_array = np.array([[graph.nodes[idx]['y'], graph.nodes[idx]['x']] for idx in gc], dtype=float)
 
     # Create a scatter plot
     plt.figure(figsize=(10, 8))
@@ -143,7 +145,7 @@ def visualize_clusters(graph, group_centers, groups):
         avg_distance = 0
         for route in group:
             dist = nx.shortest_path_length(
-                graph, source=group_centers[i], target=route[1], weight="length")
+                graph, source=gc[i], target=route[1], weight="length")
             avg_distance += dist / len(group)
             furthest = max(furthest, dist)
         print(f"Group: {i+1}, n: {len(group)}, avg dist: {avg_distance:0.2f} m, worst dist: {furthest:0.2f} m")

@@ -15,6 +15,9 @@ def find_best_hybrid_route(graph, delivery_points, start_lat, start_lon, max_dis
         max_distance (float): The maximum radius (meters) robots will travel from the van.
         num_robots (int): The number of robots to use for delivery.
         packages_per_robot (int): The number of packages each robot can carry.
+    Returns:
+        tuple: A tuple containing the TSP route for the van and a list of robot routes.
+        Note: The van TSP includes the starting point, and thus is 1 longer than the number of robot route groups.
     """
     centers, groups = perform_group_clustering(
         graph, delivery_points,
@@ -24,8 +27,21 @@ def find_best_hybrid_route(graph, delivery_points, start_lat, start_lon, max_dis
     center_points = list([(graph.nodes[center]['y'], graph.nodes[center]['x']) for center in centers])
 
     tsp_route = find_shortest_route_visiting_all(graph, center_points, start_lat, start_lon)
+
+    ordered_center_points = []
+    ordered_groups = []
+    # Skip the first point in tsp_route as it is the depot (start point)
+    for pt in tsp_route[1:]:
+        try:
+            idx = centers.index(pt)
+        except ValueError:
+            print(f"Warning: Point {pt} not found in center points.")
+            continue
+        ordered_center_points.append(center_points[idx])
+        ordered_groups.append(groups[idx])
+
     robot_routes = []
-    for center, group in zip(center_points, groups.values()):
+    for center, group in zip(ordered_center_points, ordered_groups):
         points = list(
             [(graph.nodes[node]['y'], graph.nodes[node]['x']) for node in group])
         robot_routes.append(find_hub_and_spoke_routes(
@@ -60,7 +76,7 @@ def perform_group_clustering(graph, points, max_group_size, max_distance):
             if i != j:
                 distance_matrix[i, j] = nx.shortest_path_length(graph, source=node1, target=node2, weight="length")
             else:
-            # Further than any two points on the planet
+                # Further than any two points on the planet
                 distance_matrix[i, j] = 9e9
 
     # Perform KMedoids clustering
