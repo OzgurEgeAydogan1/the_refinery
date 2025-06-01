@@ -130,16 +130,17 @@ def visualize_clusters(graph, group_centers, groups):
         )
 
         # Add lines from the center to each group member
-        for j in range(group_points.shape[0]):
-            member_coords = group_points[j]
-            center_coords = (centers_array[i, 0], centers_array[i, 1])
-            plt.plot(
-                [center_coords[1], member_coords[1]],  # Longitude
-                [center_coords[0], member_coords[0]],  # Latitude
-                color="red",
-                linewidth=1,
-                alpha=0.3,
-            )
+        for route in group:
+            for node in route:
+                path = nx.shortest_path(graph, source=gc[i], target=node, weight="length")
+                path_coords = [(graph.nodes[n]['y'], graph.nodes[n]['x']) for n in path]
+                plt.plot(
+                    [lon for lat, lon in path_coords],  # Longitude
+                    [lat for lat, lon in path_coords],  # Latitude
+                    color="red",
+                    linewidth=1,
+                    alpha=0.3,
+                )
 
         furthest = 0
         avg_distance = 0
