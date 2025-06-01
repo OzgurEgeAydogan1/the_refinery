@@ -5,6 +5,10 @@ import numpy as np
 from kmedoids import KMedoids
 from src.route_planning import find_shortest_route_visiting_all, find_hub_and_spoke_routes
 
+import optuna
+# Reduce spam
+optuna.logging.set_verbosity(optuna.logging.WARNING)
+
 
 def find_best_hybrid_route(graph, delivery_points, start_lat, start_lon, max_distance=50, num_robots=4, packages_per_robot=1):
     """
@@ -74,7 +78,9 @@ def perform_group_clustering(graph, points, max_group_size, max_distance):
     for i, node1 in enumerate(nodes):
         for j, node2 in enumerate(nodes):
             if i != j:
-                distance_matrix[i, j] = nx.shortest_path_length(graph, source=node1, target=node2, weight="length")
+                # There and back
+                distance_matrix[i, j] = nx.shortest_path_length(graph, source=node1, target=node2, weight="length") \
+                                      + nx.shortest_path_length(graph, source=node2, target=node1, weight="length")
             else:
                 # Further than any two points on the planet
                 distance_matrix[i, j] = 9e9
@@ -90,18 +96,67 @@ def perform_group_clustering(graph, points, max_group_size, max_distance):
         groups[label].append(node)
 
     cluster_centers = []
-    for cluster_nodes in groups.values():
+    for i, cluster_nodes in enumerate(groups.values()):
         # Find the node in the cluster that minimizes the total distance to other nodes
-        best_center = None
-        min_total_distance = float("inf")
-        for candidate in cluster_nodes:
-            total_distance = sum(
-                nx.shortest_path_length(graph, source=candidate, target=other, weight="length")
-                for other in cluster_nodes
-            )
-            if total_distance < min_total_distance:
-                min_total_distance = total_distance
-                best_center = candidate
+        # best_center = None
+        # min_total_distance = float("inf")
+        # for candidate in cluster_nodes:
+        #     total_distance = sum(
+        #         nx.shortest_path_length(graph, source=candidate, target=other, weight="length")
+        #         for other in cluster_nodes
+        #     )
+        #     if total_distance < min_total_distance:
+        #         min_total_distance = total_distance
+        #         best_center = candidate
+        print(f"Beginning to find best center for cluster {i+1}/{len(groups)}...")
+        best_center = find_best_center(graph, cluster_nodes)
         cluster_centers.append(best_center)
 
     return cluster_centers, groups
+
+
+def find_best_center(graph, nodes):
+    """
+    Finds the best center node for a group of delivery nodes.
+
+    Args:
+        graph (networkx.MultiDiGraph): The graph representation of the map.
+        nodes (list): A list of node IDs representing delivery points.
+
+    Returns:
+        int: The node ID of the best center.
+    """
+
+    best_center = None
+
+    def to_node(candidate):
+        return ox.distance.nearest_nodes(graph, candidate[1], candidate[0])
+
+    def evaluate_candidate(candidate):
+        candidate_node = to_node(candidate)
+        max_distance = max(
+            nx.shortest_path_length(graph, source=candidate_node, target=other, weight="length")
+            + nx.shortest_path_length(graph, source=other, target=candidate_node, weight="length")
+            for other in nodes
+        )
+        return max_distance
+
+    lats = [graph.nodes[node]['y'] for node in nodes]
+    lons = [graph.nodes[node]['x'] for node in nodes]
+
+    lat_min = min(lats)
+    lat_max = max(lats)
+    lon_min = min(lons)
+    lon_max = max(lons)
+
+    def objective(trial):
+        lat = trial.suggest_float("lat", lat_min, lat_max)
+        lon = trial.suggest_float("lon", lon_min, lon_max)
+        return evaluate_candidate((lat, lon))
+
+    study = optuna.create_study(direction="minimize")
+    study.optimize(objective, n_trials=100, show_progress_bar=True)
+
+    best_center = to_node((study.best_params.get("lat"), study.best_params.get("lon")))
+
+    return best_center

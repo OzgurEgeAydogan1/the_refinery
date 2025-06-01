@@ -36,9 +36,8 @@ if graph:
     van_route, robot_routes = find_best_hybrid_route(
         graph, delivery_points, latitude, longitude, max_distance=100,
         num_robots=num_robots_per_van, packages_per_robot=robot_packages_per_route)
-    visualize_clusters(graph, van_route, robot_routes)
 
-    van_time = estimate_route_time(graph, tsp_route, max_speed=van_speed, stop_time=robot_stop_time)
+    van_time = estimate_route_time(graph, tsp_route, max_speed=van_speed, stop_time=van_stop_time)
     robot_time = estimate_route_time(graph, hns_route_agg, max_speed=robot_speed, stop_time=robot_stop_time)
 
     hybrid_time = estimate_route_time(graph, van_route, max_speed=van_speed, stop_time=van_stop_time)
@@ -55,6 +54,8 @@ if graph:
     print(f"Estimated time for robot route: {robot_time:.2f} seconds")
     print(f"Estimated time for hybrid approach ({num_robots_per_van} robots): {hybrid_time:.2f} seconds")
     print(f"Number of robots to match van time: {robot_time / van_time:.2f}")
+
+    visualize_clusters(graph, van_route, robot_routes)
 
     if animate:
         run_animated_map_visualisation(graph, tsp_route=hns_route_agg, delay=1000./fps)
