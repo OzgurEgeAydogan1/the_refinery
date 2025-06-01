@@ -162,7 +162,6 @@ def visualize_clusters(graph, group_centers, groups):
                 graph, source=gc[i], target=route[1], weight="length")
             avg_distance += dist / len(group)
             furthest = max(furthest, dist)
-        print(f"Group: {i+1}, n: {len(group)}, avg dist: {avg_distance:0.2f} m, worst dist: {furthest:0.2f} m")
 
     # Also plot the van route
     for i, node in enumerate(group_centers):
