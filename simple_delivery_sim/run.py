@@ -9,7 +9,7 @@ from src.time_estimation import estimate_route_time as estimate_route_time
 latitude = 35.60609690772118
 longitude = 139.73232924782576
 distance = 1000
-num_packages = 16
+num_packages = 100
 graph = get_map(latitude, longitude, distance=distance, network_type="drive")
 
 animate = False

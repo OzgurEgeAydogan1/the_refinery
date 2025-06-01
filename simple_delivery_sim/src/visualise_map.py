@@ -3,6 +3,7 @@ import networkx as nx
 import folium
 import tempfile
 import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
 import numpy as np
 
 from PyQt5.QtWidgets import QMainWindow, QApplication, QVBoxLayout, QWidget
@@ -105,6 +106,7 @@ def visualize_clusters(graph, group_centers, groups):
     # Create a scatter plot
     plt.figure(figsize=(10, 8))
     colors = plt.cm.get_cmap("tab20", len(groups))  # Use a colormap with enough colors for all clusters
+    ax = plt.gca()
 
     for i, group in enumerate(groups):
         # Extract the points in the current group
@@ -129,10 +131,12 @@ def visualize_clusters(graph, group_centers, groups):
             alpha=0.6,
         )
 
-        # Add lines from the center to each group member
+        # Add lines from the center to each group member and back
         for route in group:
             for node in route:
                 path = nx.shortest_path(graph, source=gc[i], target=node, weight="length")
+                # Avoid double counting the node
+                path += nx.shortest_path(graph, source=node, target=gc[i], weight="length")[1:]
                 path_coords = [(graph.nodes[n]['y'], graph.nodes[n]['x']) for n in path]
                 plt.plot(
                     [lon for lat, lon in path_coords],  # Longitude
@@ -141,6 +145,15 @@ def visualize_clusters(graph, group_centers, groups):
                     linewidth=1,
                     alpha=0.3,
                 )
+                # Draw arrows along the path
+                for j in range(len(path_coords) - 1):
+                    start = path_coords[j]
+                    end = path_coords[j + 1]
+                    arrow = mpatches.FancyArrowPatch(
+                        (start[1], start[0]), (end[1], end[0]),
+                        arrowstyle='->', color='red', mutation_scale=10, linewidth=1, alpha=0.5
+                    )
+                    ax.add_patch(arrow)
 
         furthest = 0
         avg_distance = 0
@@ -150,6 +163,30 @@ def visualize_clusters(graph, group_centers, groups):
             avg_distance += dist / len(group)
             furthest = max(furthest, dist)
         print(f"Group: {i+1}, n: {len(group)}, avg dist: {avg_distance:0.2f} m, worst dist: {furthest:0.2f} m")
+
+    # Also plot the van route
+    for i, node in enumerate(group_centers):
+        if i == len(group_centers) - 1:
+            path = nx.shortest_path(graph, source=node, target=group_centers[0], weight="length")
+        else:
+            path = nx.shortest_path(graph, source=node, target=group_centers[i+1], weight="length")
+        path_coords = [(graph.nodes[n]['y'], graph.nodes[n]['x']) for n in path]
+        plt.plot(
+            [lon for lat, lon in path_coords],  # Longitude
+            [lat for lat, lon in path_coords],  # Latitude
+            color="blue",
+            linewidth=1,
+            alpha=0.5,
+        )
+        # Draw arrows along the path
+        for j in range(len(path_coords) - 1):
+            start = path_coords[j]
+            end = path_coords[j + 1]
+            arrow = mpatches.FancyArrowPatch(
+                (start[1], start[0]), (end[1], end[0]),
+                arrowstyle='->', color='blue', mutation_scale=10, linewidth=1, alpha=0.5
+            )
+            ax.add_patch(arrow)
 
     # Add labels and legend
     plt.xlabel("Longitude")
