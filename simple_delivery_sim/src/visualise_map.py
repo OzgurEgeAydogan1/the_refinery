@@ -105,11 +105,14 @@ def visualize_clusters(graph, group_centers, groups):
 
         # Add lines from the center to each group member and back
         for route in group:
-            for node in route:
-                path = nx.shortest_path(graph, source=gc[i], target=node, weight="length")
+            path = []
+            for i, node in enumerate(route):
+                if i == 0:
+                    path.append(node)
+                else:
+                    path += nx.shortest_path(graph, source=path[-1], target=node, weight="length")
                 # Avoid double counting the node
-                path += nx.shortest_path(graph, source=node, target=gc[i], weight="length")[1:]
-                plot_route(graph, path, ax, color='red', label=None)
+            plot_route(graph, path, ax, color='red', label=None)
 
         furthest = 0
         avg_distance = 0
