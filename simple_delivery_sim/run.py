@@ -1,7 +1,7 @@
 from src.get_map import get_map
 from src.generate_random_delivery_points import generate_random_delivery_points
 from src.route_planning import find_shortest_route_visiting_all, find_hub_and_spoke_routes
-from src.visualise_map import run_map_visualisation, visualize_clusters
+from src.visualise_map import visualize_clusters
 from src.animate_route import run_animated_map_visualisation
 from src.hybrid_route_planning import find_best_hybrid_route
 from src.time_estimation import estimate_route_time as estimate_route_time
@@ -59,4 +59,3 @@ if graph:
         run_animated_map_visualisation(graph, tsp_route=hns_route_agg, delay=1000./fps)
     elif visualise:
         visualize_clusters(graph, van_route, robot_routes)
-        # run_map_visualisation(graph, delivery_points=delivery_points, tsp_route=hns_route_agg)
