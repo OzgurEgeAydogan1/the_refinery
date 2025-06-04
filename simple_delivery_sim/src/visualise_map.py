@@ -28,6 +28,37 @@ def plot_background_image(graph, ax):
     )
 
 
+def plot_route(graph, route, ax, color='blue', label=None):
+    """
+    Plots a route on the given axes.
+
+    Args:
+        graph (networkx.MultiDiGraph): The graph representation of the map.
+        route (list): A list of node indices representing the route.
+        ax (matplotlib.axes.Axes): The axes on which to plot the route.
+        color (str): The color of the route line.
+        label (str): The label for the route in the legend.
+    """
+    path_coords = [(graph.nodes[n]['y'], graph.nodes[n]['x']) for n in route]
+    ax.plot(
+        [lon for lat, lon in path_coords],  # Longitude
+        [lat for lat, lon in path_coords],  # Latitude
+        color=color,
+        linewidth=2,
+        label=label,
+        alpha=0.3
+    )
+    # Draw arrows along the path
+    for j in range(len(path_coords) - 1):
+        start = path_coords[j]
+        end = path_coords[j + 1]
+        arrow = mpatches.FancyArrowPatch(
+            (start[1], start[0]), (end[1], end[0]),
+            arrowstyle='->', color='red', mutation_scale=10, linewidth=1, alpha=0.5
+        )
+        ax.add_patch(arrow)
+
+
 def visualize_clusters(graph, group_centers, groups):
     """
     Visualizes the clusters, their points, and their centers.
@@ -78,23 +109,7 @@ def visualize_clusters(graph, group_centers, groups):
                 path = nx.shortest_path(graph, source=gc[i], target=node, weight="length")
                 # Avoid double counting the node
                 path += nx.shortest_path(graph, source=node, target=gc[i], weight="length")[1:]
-                path_coords = [(graph.nodes[n]['y'], graph.nodes[n]['x']) for n in path]
-                plt.plot(
-                    [lon for lat, lon in path_coords],  # Longitude
-                    [lat for lat, lon in path_coords],  # Latitude
-                    color="red",
-                    linewidth=1,
-                    alpha=0.3,
-                )
-                # Draw arrows along the path
-                for j in range(len(path_coords) - 1):
-                    start = path_coords[j]
-                    end = path_coords[j + 1]
-                    arrow = mpatches.FancyArrowPatch(
-                        (start[1], start[0]), (end[1], end[0]),
-                        arrowstyle='->', color='red', mutation_scale=10, linewidth=1, alpha=0.5
-                    )
-                    ax.add_patch(arrow)
+                plot_route(graph, path, ax, color='red', label=None)
 
         furthest = 0
         avg_distance = 0
@@ -110,25 +125,8 @@ def visualize_clusters(graph, group_centers, groups):
             path = nx.shortest_path(graph, source=node, target=group_centers[0], weight="length")
         else:
             path = nx.shortest_path(graph, source=node, target=group_centers[i+1], weight="length")
-        path_coords = [(graph.nodes[n]['y'], graph.nodes[n]['x']) for n in path]
-        plt.plot(
-            [lon for lat, lon in path_coords],  # Longitude
-            [lat for lat, lon in path_coords],  # Latitude
-            color="blue",
-            linewidth=1,
-            alpha=0.5,
-        )
-        # Draw arrows along the path
-        for j in range(len(path_coords) - 1):
-            start = path_coords[j]
-            end = path_coords[j + 1]
-            arrow = mpatches.FancyArrowPatch(
-                (start[1], start[0]), (end[1], end[0]),
-                arrowstyle='->', color='blue', mutation_scale=10, linewidth=1, alpha=0.5
-            )
-            ax.add_patch(arrow)
+        plot_route(graph, path, ax, color='blue', label='Van Route' if i == 0 else None)
 
-    # Add labels and legend
     plt.xlabel("Longitude")
     plt.ylabel("Latitude")
     plt.title("Cluster Visualization")
