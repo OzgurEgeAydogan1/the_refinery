@@ -22,10 +22,9 @@ def draw_vehicle_at_point(artist, ax, img, lat, lon, img_height, img_width, zord
     right = lon + img_width / 2
     bottom = lat - img_height / 2
     top = lat + img_height / 2
-    if artist:
+    if artist is not None:
         artist.set_extent([left, right, bottom, top])
         return artist
-
     return ax.imshow(img, extent=[left, right, bottom, top], zorder=zorder)
 
 
