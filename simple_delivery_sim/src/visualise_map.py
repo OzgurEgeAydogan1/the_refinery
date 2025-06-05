@@ -16,7 +16,7 @@ def plot_background_image(graph, ax):
         bot_right (tuple): A tuple (latitude, longitude) representing the bottom-right corner of the bounding box.
     """
     # Create a background image using OSMnx
-    ox.plot_graph(
+    return ox.plot_graph(
         graph,
         ax=ax,
         bgcolor='white',

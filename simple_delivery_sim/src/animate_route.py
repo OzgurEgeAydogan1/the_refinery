@@ -1,153 +1,168 @@
-import osmnx as ox
+import os
 import networkx as nx
-import folium
-import tempfile
-import math
+import matplotlib.image as mpimg
+from matplotlib.animation import FuncAnimation
 
-from PyQt5.QtWidgets import QMainWindow, QApplication, QVBoxLayout, QWidget, QLabel
-from PyQt5.QtCore import QUrl, QTimer, Qt
-from PyQt5.QtWebEngineWidgets import QWebEngineView
-import sys
+from .visualise_map import plot_background_image
 
 
-class AnimatedMapWindow(QMainWindow):
-    def __init__(self, graph, tsp_route, delay=1000, last_n=5):
-        """
-        Initializes the animated map window.
-
-        Args:
-            graph (networkx.MultiDiGraph): The graph representation of the map.
-            tsp_route (list): A list of nodes representing the route.
-            delay (int): Delay between frames in milliseconds.
-            last_n (int): Number of last stops to display.
-        """
-        super().__init__()
-        self.setWindowTitle("Animated Route Visualization")
-        self.setGeometry(100, 100, 800, 600)
-
-        self.graph = graph
-        self.tsp_route = tsp_route
-        self.delay = int(delay)
-        self.last_n = last_n
-        self.current_index = 0
-
-        # Create a central widget and layout
-        central_widget = QWidget()
-        layout = QVBoxLayout()
-        central_widget.setLayout(layout)
-        self.setCentralWidget(central_widget)
-
-        # Create a QWebEngineView to display the map
-        self.web_view = QWebEngineView()
-        layout.addWidget(self.web_view)
-
-        # Create a label for the progress counter
-        self.progress_label = QLabel(self)
-        self.progress_label.setStyleSheet("font-size: 16px; color: black;")
-        self.progress_label.setAlignment(Qt.AlignRight)
-        layout.addWidget(self.progress_label)
-
-        # Start the animation
-        self.timer = QTimer(self)
-        self.timer.timeout.connect(self.update_map)
-        self.timer.start(self.delay)
-
-    def update_map(self):
-        """
-        Updates the map for the current frame of the animation.
-        """
-        # Get the current segment of the route
-        if self.current_index >= len(self.tsp_route):
-            self.current_index = 0  # Restart the animation
-
-        # Get the last N stops to display
-        start_index = max(0, self.current_index - self.last_n)
-        visible_route = self.tsp_route[start_index:self.current_index + 1]
-
-        # Generate the map
-        map_file = self.make_tmp_file(self.graph, visible_route)
-
-        # Update the web view
-        self.web_view.load(QUrl.fromLocalFile(map_file))
-
-        # Update the progress counter
-        self.progress_label.setText(f"{self.current_index + 1} / {len(self.tsp_route)}")
-
-        # Move to the next frame
-        self.current_index += 1
-
-    def make_tmp_file(self, graph, visible_route):
-        """
-        Creates a temporary HTML file for the current frame of the animation.
-
-        Args:
-            graph (networkx.MultiDiGraph): The graph representation of the map.
-            visible_route (list): The visible portion of the route.
-
-        Returns:
-            str: The path to the temporary HTML file.
-        """
-        # Convert the graph to a GeoDataFrame
-        nodes, edges = ox.graph_to_gdfs(graph)
-
-        # Create a Folium map centered on the graph
-        center = [nodes.geometry.y.mean(), nodes.geometry.x.mean()]
-        folium_map = folium.Map(location=center, zoom_start=14)
-
-        # Add edges to the map
-        for _, edge in edges.iterrows():
-            points = [(point[1], point[0]) for point in edge["geometry"].coords]
-            folium.PolyLine(points, color="blue", weight=2.5, opacity=1).add_to(folium_map)
-
-        # Add the visible route with arrows
-        for i in range(len(visible_route) - 1):
-            current_node = visible_route[i]
-            next_node = visible_route[i + 1]
-
-            # Find the shortest path between the nodes
-            shortest_path = nx.shortest_path(graph, source=current_node, target=next_node, weight="length")
-
-            # Extract the coordinates of all nodes along the shortest path
-            path_coords = [(graph.nodes[node]['y'], graph.nodes[node]['x']) for node in shortest_path]
-
-            # Draw the polyline for the shortest path
-            folium.PolyLine(path_coords, color="green", weight=6, opacity=0.75).add_to(folium_map)
-
-            # Add an arrow to indicate direction at the midpoint of the path
-            if len(path_coords) > 1:
-                midpoint_index = len(path_coords) // 2
-                start = path_coords[midpoint_index - 1]
-                end = path_coords[midpoint_index]
-
-                # Calculate the angle of the arrow
-                angle = math.degrees(math.atan2(end[0] - start[0], end[1] - start[1]))
-
-                # Add the arrow marker
-                folium.Marker(
-                    location=path_coords[midpoint_index],
-                    icon=folium.DivIcon(html=f'<div style="transform: rotate({angle}deg); font-size: 16px;">➡️</div>')
-                ).add_to(folium_map)
-
-        # Save the map to a temporary HTML file
-        with tempfile.NamedTemporaryFile(suffix=".html", delete=False) as tmp_file:
-            folium_map.save(tmp_file.name)
-            return tmp_file.name
-
-
-def run_animated_map_visualisation(graph, tsp_route, delay=1000, last_n=5):
+def draw_vehicle_at_point(artist, ax, img, lat, lon, img_height, img_width, zorder=3):
     """
-    Runs the animated map visualization.
+    Draws a frame of the vehicle at a specific point on the map.
+    Args:
+        artist (matplotlib.artist.Artist): The artist object to be drawn.
+        ax (matplotlib.axes.Axes): The axes on which to plot the vehicle.
+        png_path (str): Path to the PNG image of the vehicle.
+        lat (float): Latitude of the point where the vehicle is located.
+        lon (float): Longitude of the point where the vehicle is located.
+    Returns:
+        artist (matplotlib.artist.Artist): The artist object representing the vehicle.
+    """
+    left = lon - img_width / 2
+    right = lon + img_width / 2
+    bottom = lat - img_height / 2
+    top = lat + img_height / 2
+    if artist:
+        artist.set_extent([left, right, bottom, top])
+        return artist
 
+    return ax.imshow(img, extent=[left, right, bottom, top], zorder=zorder)
+
+
+def step_animation_route(graph, route, img, img_height, img_width, speed_mps, dist_traveled, dt, ax=None, artist=None):
+    """
+    Creates a step in the animation for the vehicle moving along the route.
     Args:
         graph (networkx.MultiDiGraph): The graph representation of the map.
-        tsp_route (list): A list of nodes representing the route.
-        delay (int): Delay between frames in milliseconds.
-        last_n (int): Number of last stops to display.
-
+        route (list): A list of node indices representing the route.
+        img (numpy.ndarray): The PNG image of the vehicle.
+        img_height (float): Height of the vehicle image in degrees.
+        img_width (float): Width of the vehicle image in degrees.
+        speed_mps (float): Speed of the vehicle in meters per second.
+        dist_traveled (float): Distance traveled by the vehicle in meters on the current route.
+        dt (float): Time to step the simulation in seconds.
+        ax (matplotlib.axes.Axes): The axes on which to plot the vehicle. If None, nothing is plotted.
+        artist (matplotlib.artist.Artist): The artist object to be drawn. If None, a new artist is created.
     Returns:
-        None
+        dist_traveled (float): Updated distance traveled by the vehicle in meters.
+        overshoot (float): Amount of overshoot if the vehicle has reached the end of the route (m). None if not at the end.
+        artist (matplotlib.artist.Artist): The artist object representing the vehicle at the new position.
     """
-    app = QApplication(sys.argv)
-    window = AnimatedMapWindow(graph, tsp_route, delay=delay, last_n=last_n)
-    window.show()
-    sys.exit(app.exec_())
+    dist_traveled += speed_mps * dt
+    route_length = 0
+    # Make sure the path has the full route
+    path = [route[0]]
+    for i, node in enumerate(route[1:], start=1):
+        path += nx.shortest_path(
+            graph, source=path[-1], target=node, weight='length'
+        )
+
+    pos = None
+    for i, node in enumerate(path[1:], start=0):
+        prev_node = path[i]
+        dist = nx.shortest_path_length(
+            graph, prev_node, node, weight='length'
+        )
+        if route_length < dist_traveled <= route_length + dist:
+            lat = graph.nodes[node]['y'] - graph.nodes[prev_node]['y']
+            lon = graph.nodes[node]['x'] - graph.nodes[prev_node]['x']
+            pc = (dist_traveled - route_length) / dist
+            lat = lat * pc + graph.nodes[prev_node]['y']
+            lon = lon * pc + graph.nodes[prev_node]['x']
+            pos = (lat, lon)
+        route_length += dist
+
+    if pos is not None:
+        lat, lon = pos
+        if ax is not None:
+            artist = draw_vehicle_at_point(artist, ax, img, lat, lon, img_height, img_width)
+            return dist_traveled, None, artist
+        return dist_traveled, None, None
+    else:
+        return dist_traveled, dist_traveled - route_length, None
+
+
+def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_height=0.001, img_width=0.001, fps=30.):
+    """
+    Animates a TSP route on the map.
+    Args:
+        graph (networkx.MultiDiGraph): The graph representation of the map.
+        route (list): A list of node indices representing the route.
+        speed_kph (float): Speed of the vehicle in kilometers per hour.
+        ax (matplotlib.axes.Axes): The axes on which to plot the vehicle.
+        sim_dt (float): Time to step the simulation in seconds per second. Defaults to 20.0.
+        img (numpy.ndarray): PNG image of the vehicle to be animated. Defaults to the Van
+        img_height (float): Height of the vehicle image in degrees. (Relative to lat/lon)
+        img_width (float): Width of the vehicle image in degrees. (Relative to lat/lon)
+        fps (float): Frames per second for the animation. Defaults to 30.
+    Returns:
+        FuncAnimation: The animation object.
+    """
+    if img is None:
+        img = load_van_png()
+
+    dt = sim_dt / fps
+
+    speed_mps = speed_kph * 1000 / 3600  # Convert speed to meters per second
+    dist_traveled = 0.0
+
+    # Calculate how many frames we need to animate
+    overshoot = None
+    num_frames = 0
+    while overshoot is None:
+        dist_traveled, overshoot, _ = step_animation_route(
+            graph, route, img, img_height, img_width, speed_mps=speed_mps, dist_traveled=dist_traveled, dt=dt)
+        num_frames += 1
+
+    print(f"Starting animation with {num_frames} frames at {fps} fps.")
+
+    plot_background_image(graph, ax)
+
+    van_artist = None
+
+    def update(frame):
+        nonlocal dist_traveled
+        nonlocal van_artist
+        if frame % num_frames == 0:
+            print("Looping animation.")
+        overshoot = 0
+        dist_traveled, overshoot, van_artist = step_animation_route(
+            graph, route, img, img_height, img_width, ax=ax, speed_mps=speed_mps, dist_traveled=dist_traveled, dt=dt, artist=van_artist)
+        if van_artist is None:
+            print("No artist to draw, skipping frame.")
+            artists = []
+        else:
+            artists = [van_artist]
+        if overshoot is not None:
+            dist_traveled = overshoot
+            return artists
+        return artists
+
+    ani = FuncAnimation(ax.figure, update, frames=num_frames, repeat=False, blit=True)
+    return ani
+
+
+def load_van_png():
+    """
+    Loads a PNG image of a vehicle (van)
+    Returns:
+        img (numpy.ndarray): The loaded PNG image.
+    """
+    png_path = os.path.join(os.path.dirname(__file__), 'assets/van.png')
+    if not os.path.exists(png_path):
+        raise FileNotFoundError(f"PNG file not found at {png_path}")
+    # Load the PNG image
+    return mpimg.imread(png_path)
+
+
+def load_robot_png():
+    """
+    Loads a PNG image of a robot
+    Returns:
+        img (numpy.ndarray): The loaded PNG image.
+    """
+    png_path = os.path.join(os.path.dirname(__file__), 'assets/robot.png')
+    if not os.path.exists(png_path):
+        raise FileNotFoundError(f"PNG file not found at {png_path}")
+    # Load the PNG image
+    return mpimg.imread(png_path)
