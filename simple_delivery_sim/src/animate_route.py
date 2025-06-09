@@ -277,6 +277,154 @@ def animate_hns_route(
     return ani
 
 
+def animate_hybrid_route(
+    graph,
+    van_route,                # List of node indices for the van's TSP route (cluster centers)
+    robot_routes_per_stop,    # List of list of robot routes, one list per van stop: [[robot1_route, robot2_route, ...], ...]
+    num_robots_per_van,
+    van_speed_kph,
+    robot_speed_kph,
+    ax,
+    van_stop_duration=300.0,      # Time van waits at each cluster center (seconds)
+    robot_stop_duration=30.0,     # Time robot waits at each delivery (seconds)
+    sim_dt=20.0,
+    van_img=None,
+    robot_img=None,
+    van_img_height=0.001,
+    van_img_width=0.001,
+    robot_img_height=0.0013,
+    robot_img_width=0.0005,
+    fps=30.,
+):
+    """
+    Animates a hybrid van + robots delivery scenario.
+    The van drives a TSP route, stops at each cluster center, robots deliver, then vanish and van continues.
+    """
+    if van_img is None:
+        van_img = load_van_png()
+    if robot_img is None:
+        robot_img = load_robot_png()
+
+    van_speed_mps = van_speed_kph * 1000 / 3600
+    robot_speed_mps = robot_speed_kph * 1000 / 3600
+
+    # Build van animation plan
+    van_plan, van_path = build_van_animation_plan(
+        graph, van_route, van_speed_mps, van_stop_duration, fps, sim_dt
+    )
+
+    # For each van stop (excluding depot), build robot animation plans
+    robot_plans_per_stop = []
+    robot_paths_per_stop = []
+    for robot_routes in robot_routes_per_stop:
+        if robot_routes:
+            n_robots = min(num_robots_per_van, len(robot_routes))
+            plans, paths, _ = build_hub_and_spoke_animation_plans(
+                graph, robot_routes, n_robots, robot_speed_mps, robot_stop_duration, fps, sim_dt
+            )
+        else:
+            plans, paths = [], []
+        robot_plans_per_stop.append(plans)
+        robot_paths_per_stop.append(paths)
+
+    num_frames = len(van_plan)
+    print(f"Hybrid animation: {num_frames} van frames at {fps} fps.")
+
+    plot_background_image(graph, ax)
+
+    van_artist = None
+    robot_artists = []
+    prev_van_artists = []
+    prev_robot_artists = []
+    timer_text = ax.text(
+        0.99, 0.99, '', transform=ax.transAxes,
+        ha='right', va='top', fontsize=14, color='black',
+        bbox=dict(facecolor='white', alpha=0.7, edgecolor='none')
+    )
+
+    # Track which van stop we're at, and robot animation frame for each robot at that stop
+    robot_frame_counters = [0 for _ in robot_routes_per_stop]
+    robots_active = False
+
+    def update(frame):
+        nonlocal van_artist, robot_artists, prev_van_artists, prev_robot_artists, robot_frame_counters, robots_active
+
+        # Timer
+        sim_time_sec = frame * sim_dt / fps
+        hours = int(sim_time_sec // 3600)
+        minutes = int((sim_time_sec % 3600) // 60)
+        seconds = int(sim_time_sec % 60)
+        timer_text.set_text(f"Time: {hours:02d}:{minutes:02d}:{seconds:02d}")
+
+        if (frame + 1) % 10 == 0:
+            print(f"Updating frame {frame + 1}/{num_frames}")
+
+        # Remove previous artists
+        for artist in prev_van_artists:
+            try:
+                if artist is not van_artist:
+                    artist.remove()
+            except Exception:
+                pass
+        for artist in prev_robot_artists:
+            try:
+                # We do remove robot artists since they can jump back in the van
+                artist.remove()
+            except Exception:
+                pass
+        prev_van_artists = []
+        prev_robot_artists = []
+
+        # VAN: Get van position for this frame
+        van_route_idx, _, van_lat, van_lon = van_plan[frame]
+        van_artist = draw_vehicle_at_point(van_artist, ax, van_img, van_lat, van_lon, van_img_height, van_img_width)
+        prev_target = van_route[max(0, min(len(van_route)-1, van_route_idx))]
+        next_idx = min(len(van_route)-1, van_route_idx+1)
+        next_target = van_route[next_idx]
+        van_route_line_artists = draw_route_lines(graph, ax, prev_target, next_target, color='blue')
+        van_target_artists = draw_targets(graph, ax, van_route, van_route_idx, next_idx)
+        prev_van_artists = [van_artist] + van_route_line_artists + van_target_artists
+
+        # Determine if van is stopped at a cluster center (i.e., at a delivery node)
+        robots_active = False
+        robot_artists = []
+        stop_number = None
+        # Find which stop (if any) the van is at
+        for i, node in enumerate(van_route):
+            if van_route_idx == i:
+                # Van is at stop i (cluster center)
+                stop_number = i
+                break
+
+        # If van is at a stop (not depot), animate robots
+        if stop_number is not None and 0 < stop_number < len(robot_routes_per_stop)+1:
+            robots_active = True
+            robot_plans = robot_plans_per_stop[stop_number-1]
+            robot_paths = robot_paths_per_stop[stop_number-1]
+            for r_idx, plan in enumerate(robot_plans):
+                # Only animate if robot hasn't finished its plan
+                if robot_frame_counters[stop_number-1] < len(plan):
+                    route_idx, _, lat, lon = plan[robot_frame_counters[stop_number-1]]
+                    artist = draw_vehicle_at_point(None, ax, robot_img, lat, lon, robot_img_height, robot_img_width)
+                    route = robot_routes_per_stop[stop_number-1][r_idx]
+                    prev_target = route[max(0, min(len(route)-1, route_idx))]
+                    next_idx = min(len(route)-1, route_idx+1)
+                    next_target = route[next_idx]
+                    route_line_artists = draw_route_lines(graph, ax, prev_target, next_target, color='orange')
+                    target_artists = draw_targets(graph, ax, route, route_idx, next_idx)
+                    robot_artists.append([artist] + route_line_artists + target_artists)
+                else:
+                    robot_artists.append([])
+            # Advance robot frame counter for this stop
+            robot_frame_counters[stop_number-1] += 1
+        prev_robot_artists = [item for sublist in robot_artists for item in sublist]
+
+        return [timer_text] + prev_van_artists + prev_robot_artists
+
+    ani = FuncAnimation(ax.figure, update, frames=num_frames, repeat=False, blit=False)
+    return ani
+
+
 def load_van_png():
     """
     Loads a PNG image of a vehicle (van)
