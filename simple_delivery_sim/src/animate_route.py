@@ -1,6 +1,7 @@
 import os
 import networkx as nx
 import matplotlib.image as mpimg
+import matplotlib.patches as mpatches
 from matplotlib.animation import FuncAnimation
 
 from .visualise_map import plot_background_image
@@ -26,6 +27,67 @@ def draw_vehicle_at_point(artist, ax, img, lat, lon, img_height, img_width, zord
         artist.set_extent([left, right, bottom, top])
         return artist
     return ax.imshow(img, extent=[left, right, bottom, top], zorder=zorder)
+
+
+def draw_route_lines(graph, ax, prev_target, next_target, color='blue'):
+    """
+    Draws the route lines on the map.
+    Args:
+        graph (networkx.MultiDiGraph): The graph representation of the map.
+        ax (matplotlib.axes.Axes): The axes on which to plot the route lines.
+        prev_target (int): The previous target node index.
+        next_target (int): The next target node index.
+    Returns:
+        artists (list): A list of artists representing the route lines.
+    """
+    artists = []
+    route = nx.shortest_path(
+        graph, source=prev_target, target=next_target, weight='length'
+    )
+    path_coords = [(graph.nodes[n]['y'], graph.nodes[n]['x']) for n in route]
+    lines = ax.plot(
+        [lon for lat, lon in path_coords],  # Longitude
+        [lat for lat, lon in path_coords],  # Latitude
+        color=color,
+        linewidth=2,
+        alpha=0.3
+    )
+    artists.extend(lines)
+    # Draw arrows along the path
+    for j in range(len(path_coords) - 1):
+        start = path_coords[j]
+        end = path_coords[j + 1]
+        arrow = mpatches.FancyArrowPatch(
+            (start[1], start[0]), (end[1], end[0]),
+            arrowstyle='->', color=color, mutation_scale=10, linewidth=1, alpha=0.5
+        )
+        ax.add_patch(arrow)
+        artists.append(arrow)
+    return artists
+
+
+def draw_targets(graph, ax, route, prev_idx, next_idx, zorder=2):
+    """
+    Draws the target nodes on the map.
+    Args:
+        graph (networkx.MultiDiGraph): The graph representation of the map.
+        ax (matplotlib.axes.Axes): The axes on which to plot the target nodes.
+        route (list): A list of node indices representing the route.
+        prev_target (int): The last visited target node index.
+        next_target (int): The next target node index.
+        zorder (int): Z-order for the targets.
+    Returns:
+        artists (list): A list of artists representing the target nodes.
+    """
+    artists = []
+    for i, node in enumerate(route):
+        lat = graph.nodes[node]['y']
+        lon = graph.nodes[node]['x']
+        color = 'green' if i <= prev_idx else 'blue' if i == next_idx else 'red'
+        circle = mpatches.Circle((lon, lat), radius=0.0001, color=color, zorder=zorder)
+        ax.add_patch(circle)
+        artists.append(circle)
+    return artists
 
 
 def step_animation_route(graph, route, img, img_height, img_width, speed_mps, dist_traveled, dt, ax=None, artist=None):
@@ -57,28 +119,37 @@ def step_animation_route(graph, route, img, img_height, img_width, speed_mps, di
         )
 
     pos = None
+    prev_idx = -1
+    next_idx = -1
     for i, node in enumerate(path[1:], start=0):
         prev_node = path[i]
         dist = nx.shortest_path_length(
             graph, prev_node, node, weight='length'
         )
-        if route_length < dist_traveled <= route_length + dist:
-            lat = graph.nodes[node]['y'] - graph.nodes[prev_node]['y']
-            lon = graph.nodes[node]['x'] - graph.nodes[prev_node]['x']
-            pc = (dist_traveled - route_length) / dist
-            lat = lat * pc + graph.nodes[prev_node]['y']
-            lon = lon * pc + graph.nodes[prev_node]['x']
-            pos = (lat, lon)
+        if pos is None:
+            if node in route:
+                idx = route.index(node)
+                # Once we've visited a node, we don't need to visit it again
+                if idx > prev_idx:
+                    prev_idx = idx
+                    next_idx = idx + 1 if idx + 1 < len(route) else idx 
+            if route_length < dist_traveled <= route_length + dist:
+                lat = graph.nodes[node]['y'] - graph.nodes[prev_node]['y']
+                lon = graph.nodes[node]['x'] - graph.nodes[prev_node]['x']
+                pc = (dist_traveled - route_length) / dist
+                lat = lat * pc + graph.nodes[prev_node]['y']
+                lon = lon * pc + graph.nodes[prev_node]['x']
+                pos = (lat, lon)
         route_length += dist
 
     if pos is not None:
         lat, lon = pos
         if ax is not None:
-            artist = draw_vehicle_at_point(artist, ax, img, lat, lon, img_height, img_width)
-            return dist_traveled, None, artist
-        return dist_traveled, None, None
+            vehicle_artist = draw_vehicle_at_point(artist, ax, img, lat, lon, img_height, img_width)
+            return dist_traveled, None, (prev_idx, next_idx), vehicle_artist
+        return dist_traveled, None, (prev_idx, next_idx), None
     else:
-        return dist_traveled, dist_traveled - route_length, None
+        return dist_traveled, dist_traveled - route_length, (prev_idx, next_idx), None
 
 
 def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_height=0.001, img_width=0.001, fps=30.):
@@ -109,7 +180,7 @@ def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_he
     overshoot = None
     num_frames = 0
     while overshoot is None:
-        dist_traveled, overshoot, _ = step_animation_route(
+        dist_traveled, overshoot, _, _ = step_animation_route(
             graph, route, img, img_height, img_width, speed_mps=speed_mps, dist_traveled=dist_traveled, dt=dt)
         num_frames += 1
 
@@ -122,22 +193,26 @@ def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_he
     def update(frame):
         nonlocal dist_traveled
         nonlocal van_artist
+        print(f"Updating frame {frame + 1}/{num_frames}...")
         if frame % num_frames == 0:
             print("Looping animation.")
         overshoot = 0
-        dist_traveled, overshoot, van_artist = step_animation_route(
+        dist_traveled, overshoot, (prev_idx, next_idx), van_artist = step_animation_route(
             graph, route, img, img_height, img_width, ax=ax, speed_mps=speed_mps, dist_traveled=dist_traveled, dt=dt, artist=van_artist)
-        if van_artist is None:
-            print("No artist to draw, skipping frame.")
+        prev_target = route[prev_idx]
+        next_target = route[next_idx]
+        route_line_artists = draw_route_lines(graph, ax, prev_target, next_target)
+        target_artists = draw_targets(graph, ax, route, prev_idx, next_idx)
+        artists = [van_artist] + route_line_artists + target_artists
+        if artists is None:
+            print("No artists to draw, skipping frame.")
             artists = []
-        else:
-            artists = [van_artist]
         if overshoot is not None:
             dist_traveled = overshoot
             return artists
         return artists
 
-    ani = FuncAnimation(ax.figure, update, frames=num_frames, repeat=False, blit=True)
+    ani = FuncAnimation(ax.figure, update, frames=num_frames, repeat=False, blit=False)
     return ani
 
 

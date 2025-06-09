@@ -64,12 +64,13 @@ if graph:
         ax.set_xlabel("Longitude")
         ax.set_ylabel("Latitude")
         print("Generating TSP route animation...")
-        ani = animate_tsp_route(graph, tsp_route, van_speed, ax, fps=60, sim_dt=30.0)
+        ani = animate_tsp_route(graph, tsp_route, van_speed, ax, fps=10, sim_dt=60.0)
         if save_animation:
             print("Saving animation...")
             ani.save("tsp_route_animation.mp4", writer="ffmpeg", fps=fps)
             print("Animation complete.")
-        print("Displaying animation...")
-        plt.show()
+        else:
+            print("Displaying animation...")
+            plt.show()
     # elif visualise:
     #     visualize_clusters(graph, van_route, robot_routes)
