@@ -64,7 +64,7 @@ if graph:
         ax.set_xlabel("Longitude")
         ax.set_ylabel("Latitude")
         print("Generating TSP route animation...")
-        ani = animate_tsp_route(graph, tsp_route, van_speed, ax, fps=10, sim_dt=60.0)
+        ani = animate_tsp_route(graph, tsp_route, van_speed, ax, fps=10, sim_dt=60.0, stop_duration=van_stop_time)
         if save_animation:
             print("Saving animation...")
             ani.save("tsp_route_animation.mp4", writer="ffmpeg", fps=fps)
