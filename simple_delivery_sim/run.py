@@ -2,7 +2,7 @@ from src.get_map import get_map
 from src.generate_random_delivery_points import generate_random_delivery_points
 from src.route_planning import find_shortest_route_visiting_all, find_hub_and_spoke_routes
 from src.visualise_map import visualize_clusters
-from src.animate_route import animate_tsp_route
+from src.animate_route import animate_tsp_route, animate_hns_route
 from src.hybrid_route_planning import find_best_hybrid_route
 from src.time_estimation import estimate_route_time as estimate_route_time
 
@@ -11,13 +11,14 @@ import matplotlib.pyplot as plt
 latitude = 35.60609690772118
 longitude = 139.73232924782576
 distance = 1000
-num_packages = 150
+num_packages = 15
 graph = get_map(latitude, longitude, distance=distance, network_type="drive")
 
 animate = True
 save_animation = True
 visualise = False
-fps = 15.
+fps = 10.
+sim_t_scale = 60.0
 
 van_speed = 30
 van_stop_time = 60*3
@@ -26,12 +27,13 @@ robot_speed = 20
 robot_stop_time = 60*0.5
 robot_packages_per_route = 1
 num_robots_per_van = 4
+num_robots_parallel = 4
 
 if graph:
     delivery_points = generate_random_delivery_points(graph, num_points=num_packages)
 
     tsp_route = find_shortest_route_visiting_all(graph, delivery_points, latitude, longitude)
-    # hns_routes = find_hub_and_spoke_routes(graph, delivery_points, latitude, longitude, stops_per_route=robot_packages_per_route)
+    hns_routes = find_hub_and_spoke_routes(graph, delivery_points, latitude, longitude, stops_per_route=robot_packages_per_route)
     # hns_route_agg = []
     # for route in hns_routes:
     #     hns_route_agg.extend(route)
@@ -64,10 +66,12 @@ if graph:
         ax.set_xlabel("Longitude")
         ax.set_ylabel("Latitude")
         print("Generating TSP route animation...")
-        ani = animate_tsp_route(graph, tsp_route, van_speed, ax, fps=10, sim_dt=60.0, stop_duration=van_stop_time)
+        # ani_tsp = animate_tsp_route(graph, tsp_route, van_speed, ax, fps=fps, sim_dt=sim_t_scale, stop_duration=van_stop_time)
+        ani_hns = animate_hns_route(graph, hns_routes, num_robots_parallel, robot_speed, ax, fps=fps, sim_dt=sim_t_scale, stop_duration=robot_stop_time)
         if save_animation:
             print("Saving animation...")
-            ani.save("tsp_route_animation.mp4", writer="ffmpeg", fps=fps)
+            # ani_tsp.save("tsp_route_animation.mp4", writer="ffmpeg", fps=fps)
+            ani_hns.save("hns_route_animation.mp4", writer="ffmpeg", fps=fps)
             print("Animation complete.")
         else:
             print("Displaying animation...")

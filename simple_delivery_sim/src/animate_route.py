@@ -157,6 +157,97 @@ def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_he
     return ani
 
 
+def animate_hns_route(
+    graph,
+    ungrouped_robot_routes,
+    num_robots,
+    speed_kph,
+    ax,
+    sim_dt=20.0,
+    img=None,
+    img_height=0.001,
+    img_width=0.0005,
+    fps=30.,
+    stop_duration=300.0
+):
+    """
+    Animates multiple hub-and-spoke robot routes on the map in parallel.
+    Args:
+        graph (networkx.MultiDiGraph): The graph representation of the map.
+        ungrouped_robot_routes (list of list): Each sublist is a list of node indices for a robot's route.
+        num_robots (int): Number of robots to animate.
+        speed_kph (float): Speed of the robots in kilometers per hour.
+        ax (matplotlib.axes.Axes): The axes on which to plot the robots.
+        sim_dt (float): Time to step the simulation in seconds per second.
+        img (numpy.ndarray): PNG image of the robot to be animated.
+        img_height (float): Height of the robot image in degrees.
+        img_width (float): Width of the robot image in degrees.
+        fps (float): Frames per second for the animation.
+        stop_duration (float): Duration to stop at each delivery in seconds.
+    Returns:
+        FuncAnimation: The animation object.
+    """
+    if img is None:
+        img = load_robot_png()
+
+    speed_mps = speed_kph * 1000 / 3600  # Convert speed to meters per second
+
+    plans, paths, robot_routes = build_hub_and_spoke_animation_plans(
+        graph, ungrouped_robot_routes, num_robots, speed_mps, stop_duration, fps, sim_dt
+    )
+    num_robots = len(plans)
+    num_frames = max(len(plan) for plan in plans)
+    print(f"Animating {num_robots} robots with {num_frames} frames at {fps} fps.")
+
+    plot_background_image(graph, ax)
+
+    robot_artists = [None] * num_robots
+    prev_artists = [[] for _ in range(num_robots)]
+
+    def update(frame):
+        nonlocal robot_artists, prev_artists
+        artists = []
+        for i in range(num_robots):
+            plan = plans[i]
+            # If this robot's plan is shorter, keep it at the last position
+            if frame < len(plan):
+                route_idx, dist_traveled, lat, lon = plan[frame]
+            else:
+                artists.extend(prev_artists[i])
+                continue
+            # Optimization: If this frame is a stop and the previous frame was also this stop, just return prev_artists
+            if frame > 0:
+                prev_route_idx, prev_dist_traveled, _, _ = plan[frame - 1]
+                if (route_idx == prev_route_idx) and (dist_traveled == prev_dist_traveled):
+                    artists.extend(prev_artists[i])
+                    continue
+            # Remove previous artists for this robot
+            for artist in prev_artists[i]:
+                try:
+                    if artist is not robot_artists[i]:
+                        artist.remove()
+                except Exception:
+                    pass
+
+            # Draw robot
+            robot_artists[i] = draw_vehicle_at_point(robot_artists[i], ax, img, lat, lon, img_height, img_width)
+            # Draw only the current segment and targets for this robot
+            route = robot_routes[i]
+            prev_target = route[max(0, min(len(route)-1, route_idx))]
+            next_idx = min(len(route)-1, route_idx+1)
+            next_target = route[next_idx]
+            route_line_artists = draw_route_lines(graph, ax, prev_target, next_target, color='blue')
+            target_artists = draw_targets(graph, ax, route, route_idx, next_idx)
+            robot_frame_artists = [robot_artists[i]] + route_line_artists + target_artists
+            prev_artists[i] = robot_frame_artists
+            artists.extend(robot_frame_artists)
+        print(f"Updating frame {frame + 1}/{num_frames}")
+        return artists
+
+    ani = FuncAnimation(ax.figure, update, frames=num_frames, repeat=False, blit=False)
+    return ani
+
+
 def load_van_png():
     """
     Loads a PNG image of a vehicle (van)
@@ -239,3 +330,46 @@ def build_van_animation_plan(graph, route, speed_mps, stop_duration, fps, sim_dt
         for _ in range(stop_frames):
             plan.append((len(route)-1, dist, lat, lon))
     return plan, path
+
+
+def build_hub_and_spoke_animation_plans(graph, robot_routes, n_robots, speed_mps, stop_duration, fps, sim_dt):
+    """
+    Builds animation plans for multiple robots.
+    Args:
+        graph: networkx.MultiDiGraph
+        robot_routes: list of list of node indices
+        n_robots: int
+        speed_mps: float
+        stop_duration: float
+        fps: float
+        sim_dt: float
+    Returns:
+        plans: list of lists (each is a robot's animation plan)
+        paths: list of lists (each is a robot's full path)
+    """
+    plans = []
+    paths = []
+    # Calculate the total time for each route
+    total_distances = [
+        sum(nx.shortest_path_length(graph, source=route[i], target=route[i+1], weight='length') for i in range(len(route)-1))
+        / speed_mps + (len(route) - 1) * stop_duration
+        for route in robot_routes
+    ]
+    # First sort the paths by distance to ensure robots travel similar distances
+    sorted_routes_n_distances = zip(robot_routes, total_distances)
+    sorted_routes_n_distances = [(route, dist) for (route, dist) in sorted(sorted_routes_n_distances, key=lambda x: x[1])]
+
+    # Now organise the routes into N groups of roughly equal length where N is the number of robots
+    grouped_routes = [[]] * n_robots
+    route_lens = [0.] * n_robots
+    while len(sorted_routes_n_distances):
+        idx = min(range(n_robots), key=lambda i: route_lens[i])
+        route, dist = sorted_routes_n_distances.pop(0)
+        grouped_routes[idx].extend(route)
+        route_lens[idx] += dist
+
+    for route in grouped_routes:
+        plan, path = build_van_animation_plan(graph, route, speed_mps, stop_duration, fps, sim_dt)
+        plans.append(plan)
+        paths.append(path)
+    return plans, paths, grouped_routes
