@@ -279,14 +279,14 @@ def animate_hns_route(
 
 def animate_hybrid_route(
     graph,
-    van_route,                # List of node indices for the van's TSP route (cluster centers)
-    robot_routes_per_stop,    # List of list of robot routes, one list per van stop: [[robot1_route, robot2_route, ...], ...]
+    van_route,
+    robot_routes_per_stop,
     num_robots_per_van,
     van_speed_kph,
     robot_speed_kph,
     ax,
-    van_stop_duration=300.0,      # Time van waits at each cluster center (seconds)
-    robot_stop_duration=30.0,     # Time robot waits at each delivery (seconds)
+    van_stop_duration=300.0,
+    robot_stop_duration=30.0,
     sim_dt=20.0,
     van_img=None,
     robot_img=None,
@@ -296,10 +296,6 @@ def animate_hybrid_route(
     robot_img_width=0.0005,
     fps=30.,
 ):
-    """
-    Animates a hybrid van + robots delivery scenario.
-    The van drives a TSP route, stops at each cluster center, robots deliver, then vanish and van continues.
-    """
     if van_img is None:
         van_img = load_van_png()
     if robot_img is None:
@@ -308,27 +304,63 @@ def animate_hybrid_route(
     van_speed_mps = van_speed_kph * 1000 / 3600
     robot_speed_mps = robot_speed_kph * 1000 / 3600
 
-    # Build van animation plan
-    van_plan, van_path = build_van_animation_plan(
-        graph, van_route, van_speed_mps, van_stop_duration, fps, sim_dt
+    # Build van movement plan (excluding stops)
+    base_van_plan, van_path = build_van_animation_plan(
+        graph, van_route, van_speed_mps, 0, fps, sim_dt
     )
 
     # For each van stop (excluding depot), build robot animation plans
     robot_plans_per_stop = []
     robot_paths_per_stop = []
+    max_robot_frames_per_stop = []
     for robot_routes in robot_routes_per_stop:
         if robot_routes:
-            n_robots = min(num_robots_per_van, len(robot_routes))
+            n_robots = min(len(robot_routes), num_robots_per_van)
             plans, paths, _ = build_hub_and_spoke_animation_plans(
                 graph, robot_routes, n_robots, robot_speed_mps, robot_stop_duration, fps, sim_dt
             )
+            max_robot_frames_per_stop.append(max(len(p) for p in plans))
         else:
             plans, paths = [], []
+            max_robot_frames_per_stop.append(0)
         robot_plans_per_stop.append(plans)
         robot_paths_per_stop.append(paths)
 
-    num_frames = len(van_plan)
-    print(f"Hybrid animation: {num_frames} van frames at {fps} fps.")
+    # Build the hybrid plan: for each van stop, add pre-wait, robot delivery, post-wait
+    hybrid_van_plan = []
+    hybrid_robot_plan_indices = []  # For each frame, which stop and which robot frame index (or None)
+    van_plan_idx = 0
+    for stop_idx in range(len(van_route)):
+        # Move van to this stop
+        while van_plan_idx < len(base_van_plan) and base_van_plan[van_plan_idx][0] == stop_idx:
+            hybrid_van_plan.append(base_van_plan[van_plan_idx])
+            hybrid_robot_plan_indices.append((None, None))
+            van_plan_idx += 1
+        if stop_idx == 0:
+            continue  # Skip depot
+        # Pre-wait
+        pre_wait_frames = int((van_stop_duration / 2) * fps / sim_dt)
+        for _ in range(pre_wait_frames):
+            hybrid_van_plan.append(base_van_plan[van_plan_idx-1])
+            hybrid_robot_plan_indices.append((stop_idx-1, -1))  # -1: robots not started yet
+        # Robots deliver
+        robot_frames = max_robot_frames_per_stop[stop_idx-1]
+        for robot_frame in range(robot_frames):
+            hybrid_van_plan.append(base_van_plan[van_plan_idx-1])
+            hybrid_robot_plan_indices.append((stop_idx-1, robot_frame))
+        # Post-wait
+        post_wait_frames = int((van_stop_duration / 2) * fps / sim_dt)
+        for _ in range(post_wait_frames):
+            hybrid_van_plan.append(base_van_plan[van_plan_idx-1])
+            hybrid_robot_plan_indices.append((stop_idx-1, robot_frames))
+    # After last stop, continue van movement if any
+    while van_plan_idx < len(base_van_plan):
+        hybrid_van_plan.append(base_van_plan[van_plan_idx])
+        hybrid_robot_plan_indices.append((None, None))
+        van_plan_idx += 1
+
+    num_frames = len(hybrid_van_plan)
+    print(f"Hybrid animation: {num_frames} frames at {fps} fps.")
 
     plot_background_image(graph, ax)
 
@@ -342,12 +374,8 @@ def animate_hybrid_route(
         bbox=dict(facecolor='white', alpha=0.7, edgecolor='none')
     )
 
-    # Track which van stop we're at, and robot animation frame for each robot at that stop
-    robot_frame_counters = [0 for _ in robot_routes_per_stop]
-    robots_active = False
-
     def update(frame):
-        nonlocal van_artist, robot_artists, prev_van_artists, prev_robot_artists, robot_frame_counters, robots_active
+        nonlocal van_artist, robot_artists, prev_van_artists, prev_robot_artists
 
         # Timer
         sim_time_sec = frame * sim_dt / fps
@@ -368,7 +396,7 @@ def animate_hybrid_route(
                 pass
         for artist in prev_robot_artists:
             try:
-                # We do remove robot artists since they can jump back in the van
+                # Also remove robots since they can disappear
                 artist.remove()
             except Exception:
                 pass
@@ -376,7 +404,7 @@ def animate_hybrid_route(
         prev_robot_artists = []
 
         # VAN: Get van position for this frame
-        van_route_idx, _, van_lat, van_lon = van_plan[frame]
+        van_route_idx, _, van_lat, van_lon = hybrid_van_plan[frame]
         van_artist = draw_vehicle_at_point(van_artist, ax, van_img, van_lat, van_lon, van_img_height, van_img_width)
         prev_target = van_route[max(0, min(len(van_route)-1, van_route_idx))]
         next_idx = min(len(van_route)-1, van_route_idx+1)
@@ -385,28 +413,16 @@ def animate_hybrid_route(
         van_target_artists = draw_targets(graph, ax, van_route, van_route_idx, next_idx)
         prev_van_artists = [van_artist] + van_route_line_artists + van_target_artists
 
-        # Determine if van is stopped at a cluster center (i.e., at a delivery node)
-        robots_active = False
+        # ROBOTS: Animate only if in robot delivery phase
         robot_artists = []
-        stop_number = None
-        # Find which stop (if any) the van is at
-        for i, node in enumerate(van_route):
-            if van_route_idx == i:
-                # Van is at stop i (cluster center)
-                stop_number = i
-                break
-
-        # If van is at a stop (not depot), animate robots
-        if stop_number is not None and 0 < stop_number < len(robot_routes_per_stop)+1:
-            robots_active = True
-            robot_plans = robot_plans_per_stop[stop_number-1]
-            robot_paths = robot_paths_per_stop[stop_number-1]
+        stop_idx, robot_frame = hybrid_robot_plan_indices[frame]
+        if stop_idx is not None and robot_frame >= 0:
+            robot_plans = robot_plans_per_stop[stop_idx]
             for r_idx, plan in enumerate(robot_plans):
-                # Only animate if robot hasn't finished its plan
-                if robot_frame_counters[stop_number-1] < len(plan):
-                    route_idx, _, lat, lon = plan[robot_frame_counters[stop_number-1]]
+                if robot_frame < len(plan):
+                    route_idx, _, lat, lon = plan[robot_frame]
                     artist = draw_vehicle_at_point(None, ax, robot_img, lat, lon, robot_img_height, robot_img_width)
-                    route = robot_routes_per_stop[stop_number-1][r_idx]
+                    route = robot_routes_per_stop[stop_idx][r_idx]
                     prev_target = route[max(0, min(len(route)-1, route_idx))]
                     next_idx = min(len(route)-1, route_idx+1)
                     next_target = route[next_idx]
@@ -415,8 +431,6 @@ def animate_hybrid_route(
                     robot_artists.append([artist] + route_line_artists + target_artists)
                 else:
                     robot_artists.append([])
-            # Advance robot frame counter for this stop
-            robot_frame_counters[stop_number-1] += 1
         prev_robot_artists = [item for sublist in robot_artists for item in sublist]
 
         return [timer_text] + prev_van_artists + prev_robot_artists
