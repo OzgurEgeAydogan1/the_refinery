@@ -328,31 +328,35 @@ def animate_hybrid_route(
 
     # Build the hybrid plan: for each van stop, add pre-wait, robot delivery, post-wait
     hybrid_van_plan = []
-    hybrid_robot_plan_indices = []  # For each frame, which stop and which robot frame index (or None)
+    hybrid_robot_plan_indices = []
     van_plan_idx = 0
+
     for stop_idx in range(len(van_route)):
-        # Move van to this stop
+        if stop_idx != 0:
+            # Pre-wait
+            pre_wait_frames = int((van_stop_duration / 2) * fps / sim_dt)
+            for _ in range(pre_wait_frames):
+                hybrid_van_plan.append(base_van_plan[van_plan_idx-1])
+                hybrid_robot_plan_indices.append((stop_idx-1, -1))  # -1: robots not started yet
+
+            # Robots deliver (robots for THIS stop_idx, i.e. current stop)
+            robot_frames = max_robot_frames_per_stop[stop_idx-1]
+            for robot_frame in range(robot_frames):
+                hybrid_van_plan.append(base_van_plan[van_plan_idx-1])
+                hybrid_robot_plan_indices.append((stop_idx-1, robot_frame))
+
+            # Post-wait
+            post_wait_frames = int((van_stop_duration / 2) * fps / sim_dt)
+            for _ in range(post_wait_frames):
+                hybrid_van_plan.append(base_van_plan[van_plan_idx-1])
+                hybrid_robot_plan_indices.append((stop_idx-1, robot_frames))
+
+        # Move van to the next stop
         while van_plan_idx < len(base_van_plan) and base_van_plan[van_plan_idx][0] == stop_idx:
             hybrid_van_plan.append(base_van_plan[van_plan_idx])
             hybrid_robot_plan_indices.append((None, None))
             van_plan_idx += 1
-        if stop_idx == 0:
-            continue  # Skip depot
-        # Pre-wait
-        pre_wait_frames = int((van_stop_duration / 2) * fps / sim_dt)
-        for _ in range(pre_wait_frames):
-            hybrid_van_plan.append(base_van_plan[van_plan_idx-1])
-            hybrid_robot_plan_indices.append((stop_idx-1, -1))  # -1: robots not started yet
-        # Robots deliver
-        robot_frames = max_robot_frames_per_stop[stop_idx-1]
-        for robot_frame in range(robot_frames):
-            hybrid_van_plan.append(base_van_plan[van_plan_idx-1])
-            hybrid_robot_plan_indices.append((stop_idx-1, robot_frame))
-        # Post-wait
-        post_wait_frames = int((van_stop_duration / 2) * fps / sim_dt)
-        for _ in range(post_wait_frames):
-            hybrid_van_plan.append(base_van_plan[van_plan_idx-1])
-            hybrid_robot_plan_indices.append((stop_idx-1, robot_frames))
+
     # After last stop, continue van movement if any
     while van_plan_idx < len(base_van_plan):
         hybrid_van_plan.append(base_van_plan[van_plan_idx])
