@@ -90,6 +90,41 @@ def draw_targets(graph, ax, route, prev_idx, next_idx, zorder=2):
     return artists
 
 
+def draw_target_sets(graph, ax, not_visited, visited, target, zorder=2):
+    """
+    Draws the target sets on the map.
+    Args:
+        graph (networkx.MultiDiGraph): The graph representation of the map.
+        ax (matplotlib.axes.Axes): The axes on which to plot the target sets.
+        not_visited (list): List of node indices that have not been visited.
+        visited (list): List of node indices that have been visited.
+        target (list): List of target node indices.
+        zorder (int): Z-order for the targets.
+    Returns:
+        artists (list): A list of artists representing the target sets.
+    """
+    artists = []
+    for node in not_visited:
+        lat = graph.nodes[node]['y']
+        lon = graph.nodes[node]['x']
+        circle = mpatches.Circle((lon, lat), radius=0.0001, color='red', zorder=zorder)
+        ax.add_patch(circle)
+        artists.append(circle)
+    for node in visited:
+        lat = graph.nodes[node]['y']
+        lon = graph.nodes[node]['x']
+        circle = mpatches.Circle((lon, lat), radius=0.0001, color='green', zorder=zorder)
+        ax.add_patch(circle)
+        artists.append(circle)
+    for node in target:
+        lat = graph.nodes[target]['y']
+        lon = graph.nodes[target]['x']
+        circle = mpatches.Circle((lon, lat), radius=0.0001, color='blue', zorder=zorder)
+        ax.add_patch(circle)
+        artists.append(circle)
+    return artists
+
+
 def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_height=0.001, img_width=0.001, fps=30., stop_duration=300.0):
     """
     Animates a TSP route on the map.
@@ -378,6 +413,14 @@ def animate_hybrid_route(
         bbox=dict(facecolor='white', alpha=0.7, edgecolor='none')
     )
 
+    visited = set()
+    target = set()
+    not_visited = set()
+    for routes in robot_routes_per_stop:
+        for route in routes:
+            for node in route:
+                not_visited.add(node)
+
     def update(frame):
         nonlocal van_artist, robot_artists, prev_van_artists, prev_robot_artists
 
@@ -414,8 +457,7 @@ def animate_hybrid_route(
         next_idx = min(len(van_route)-1, van_route_idx+1)
         next_target = van_route[next_idx]
         van_route_line_artists = draw_route_lines(graph, ax, prev_target, next_target, color='blue')
-        van_target_artists = draw_targets(graph, ax, van_route, van_route_idx, next_idx)
-        prev_van_artists = [van_artist] + van_route_line_artists + van_target_artists
+        prev_van_artists = [van_artist] + van_route_line_artists
 
         # ROBOTS: Animate only if in robot delivery phase
         robot_artists = []
@@ -427,17 +469,20 @@ def animate_hybrid_route(
                     route_idx, _, lat, lon = plan[robot_frame]
                     artist = draw_vehicle_at_point(None, ax, robot_img, lat, lon, robot_img_height, robot_img_width)
                     route = robot_routes_per_stop[stop_idx][r_idx]
-                    prev_target = route[max(0, min(len(route)-1, route_idx))]
+                    prev_idx = max(0, min(len(route)-1, route_idx))
+                    prev_target = route[prev_idx]
                     next_idx = min(len(route)-1, route_idx+1)
                     next_target = route[next_idx]
                     route_line_artists = draw_route_lines(graph, ax, prev_target, next_target, color='orange')
-                    target_artists = draw_targets(graph, ax, route, route_idx, next_idx)
-                    robot_artists.append([artist] + route_line_artists + target_artists)
+                    robot_artists.append([artist] + route_line_artists)
                 else:
                     robot_artists.append([])
-        prev_robot_artists = [item for sublist in robot_artists for item in sublist]
+        target_artists = draw_target_sets(
+            graph, ax, not_visited, visited, target, zorder=2
+        )
+        prev_robot_artists = [item for sublist in robot_artists for item in sublist] + target_artists
 
-        return [timer_text] + prev_van_artists + prev_robot_artists
+        return [timer_text] + prev_van_artists + prev_robot_artists + target_artists
 
     ani = FuncAnimation(ax.figure, update, frames=num_frames, repeat=False, blit=False)
     return ani
