@@ -122,8 +122,21 @@ def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_he
     prev_artists = []
     last_frame = None
 
+    timer_text = ax.text(
+        0.99, 0.99, '', transform=ax.transAxes,
+        ha='right', va='top', fontsize=14, color='black',
+        bbox=dict(facecolor='white', alpha=0.7, edgecolor='none')
+    )
+
     def update(frame):
         nonlocal van_artist, prev_artists, last_frame
+
+        # Calculate simulated time (in seconds)
+        sim_time_sec = frame * sim_dt / fps
+        hours = int(sim_time_sec // 3600)
+        minutes = int((sim_time_sec % 3600) // 60)
+        seconds = int(sim_time_sec % 60)
+        timer_text.set_text(f"Time: {hours:02d}:{minutes:02d}:{seconds:02d}")
 
         # Optimization: If this frame is a stop and the previous frame was also this stop, just return prev_artists
         route_idx, dist_traveled, lat, lon = plan[frame]
@@ -151,7 +164,8 @@ def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_he
         artists = [van_artist] + route_line_artists + target_artists
         prev_artists = artists
         last_frame = frame
-        return artists
+
+        return [timer_text] + artists
 
     ani = FuncAnimation(ax.figure, update, frames=num_frames, repeat=False, blit=False)
     return ani
@@ -204,6 +218,12 @@ def animate_hns_route(
     robot_artists = [None] * num_robots
     prev_artists = [[] for _ in range(num_robots)]
 
+    timer_text = ax.text(
+        0.99, 0.99, '', transform=ax.transAxes,
+        ha='right', va='top', fontsize=14, color='black',
+        bbox=dict(facecolor='white', alpha=0.7, edgecolor='none')
+    )
+
     def update(frame):
         nonlocal robot_artists, prev_artists
         artists = []
@@ -243,7 +263,15 @@ def animate_hns_route(
             artists.extend(robot_frame_artists)
         if (frame + 1) % 10 == 0:
             print(f"Updating frame {frame + 1}/{num_frames}")
-        return artists
+
+        # Calculate simulated time (in seconds)
+        sim_time_sec = frame * sim_dt / fps
+        hours = int(sim_time_sec // 3600)
+        minutes = int((sim_time_sec % 3600) // 60)
+        seconds = int(sim_time_sec % 60)
+        timer_text.set_text(f"Time: {hours:02d}:{minutes:02d}:{seconds:02d}")
+
+        return [timer_text] + artists
 
     ani = FuncAnimation(ax.figure, update, frames=num_frames, repeat=False, blit=False)
     return ani
