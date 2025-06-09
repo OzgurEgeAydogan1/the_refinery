@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 latitude = 35.60609690772118
 longitude = 139.73232924782576
 distance = 1000
-num_packages = 15
+num_packages = 150
 graph = get_map(latitude, longitude, distance=distance, network_type="drive")
 
 animate = True
@@ -74,17 +74,17 @@ if graph:
         ax3.set_title("Hybrid Delivery (Van + Robots)")
         ax3.set_xlabel("Longitude")
         ax3.set_ylabel("Latitude")
-        # print("Generating TSP route animation...")
-        # ani_tsp = animate_tsp_route(graph, tsp_route, van_speed, ax1, fps=fps, sim_dt=sim_t_scale, stop_duration=van_stop_time)
-        # print("Generating HNS route animation...")
-        # ani_hns = animate_hns_route(graph, hns_routes, num_robots_parallel, robot_speed, ax2, fps=fps, sim_dt=sim_t_scale, stop_duration=robot_stop_time)
+        print("Generating TSP route animation...")
+        ani_tsp = animate_tsp_route(graph, tsp_route, van_speed, ax1, fps=fps, sim_dt=sim_t_scale, stop_duration=van_stop_time)
+        print("Generating HNS route animation...")
+        ani_hns = animate_hns_route(graph, hns_routes, num_robots_parallel, robot_speed, ax2, fps=fps, sim_dt=sim_t_scale, stop_duration=robot_stop_time)
         print("Generating Hybrid route animation...")
         ani_hybrid = animate_hybrid_route(graph, van_route, robot_routes, num_robots_per_van, van_speed, robot_speed, ax3, fps=fps, sim_dt=sim_t_scale, van_stop_duration=van_stop_time, robot_stop_duration=robot_stop_time)
         if save_animation:
-            # print("Saving TSP animation...")
-            # ani_tsp.save(f"tsp_route_animation_np_{num_packages}_vs_{van_speed}_vst_{van_stop_time}.mp4", writer="ffmpeg", fps=fps)
-            # print("Saving HNS animation...")
-            # ani_hns.save(f"hns_route_animation_np_{num_packages}_nr_{num_robots_parallel}_rs_{robot_speed}_rst_{robot_stop_time}_ppr_{robot_packages_per_route}.mp4", writer="ffmpeg", fps=fps)
+            print("Saving TSP animation...")
+            ani_tsp.save(f"tsp_route_animation_np_{num_packages}_vs_{van_speed}_vst_{van_stop_time}.mp4", writer="ffmpeg", fps=fps)
+            print("Saving HNS animation...")
+            ani_hns.save(f"hns_route_animation_np_{num_packages}_nr_{num_robots_parallel}_rs_{robot_speed}_rst_{robot_stop_time}_ppr_{robot_packages_per_route}.mp4", writer="ffmpeg", fps=fps)
             print("Saving Hybrid animation...")
             ani_hybrid.save(f"hybrid_route_animation_np_{num_packages}_nr_{num_robots_per_van}_vs_{van_speed}_vst_{van_stop_time}_rs_{robot_speed}_rst_{robot_stop_time}_ppr_{robot_packages_per_route}.mp4", writer="ffmpeg", fps=fps)
             print("Animation savings complete.")

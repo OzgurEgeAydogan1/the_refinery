@@ -104,24 +104,20 @@ def draw_target_sets(graph, ax, not_visited, visited, target, zorder=2):
         artists (list): A list of artists representing the target sets.
     """
     artists = []
+
+    def draw_node(node, color):
+        lat = graph.nodes[node]['y']
+        lon = graph.nodes[node]['x']
+        circle = mpatches.Circle((lon, lat), radius=0.0001, color=color, zorder=zorder)
+        ax.add_patch(circle)
+        artists.append(circle)
+
     for node in not_visited:
-        lat = graph.nodes[node]['y']
-        lon = graph.nodes[node]['x']
-        circle = mpatches.Circle((lon, lat), radius=0.0001, color='red', zorder=zorder)
-        ax.add_patch(circle)
-        artists.append(circle)
+        draw_node(node, 'red')
     for node in visited:
-        lat = graph.nodes[node]['y']
-        lon = graph.nodes[node]['x']
-        circle = mpatches.Circle((lon, lat), radius=0.0001, color='green', zorder=zorder)
-        ax.add_patch(circle)
-        artists.append(circle)
+        draw_node(node, 'green')
     for node in target:
-        lat = graph.nodes[target]['y']
-        lon = graph.nodes[target]['x']
-        circle = mpatches.Circle((lon, lat), radius=0.0001, color='blue', zorder=zorder)
-        ax.add_patch(circle)
-        artists.append(circle)
+        draw_node(node, 'blue')
     return artists
 
 
@@ -174,9 +170,9 @@ def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_he
         timer_text.set_text(f"Time: {hours:02d}:{minutes:02d}:{seconds:02d}")
 
         # Optimization: If this frame is a stop and the previous frame was also this stop, just return prev_artists
-        route_idx, dist_traveled, lat, lon = plan[frame]
+        route_idx, dist_traveled, lat, lon, _, _, _ = plan[frame]
         if frame > 0:
-            prev_route_idx, prev_dist_traveled, _, _ = plan[frame - 1]
+            prev_route_idx, prev_dist_traveled, _, _, _, _, _ = plan[frame - 1]
             if (route_idx == prev_route_idx) and (dist_traveled == prev_dist_traveled):
                 return prev_artists
 
@@ -266,13 +262,13 @@ def animate_hns_route(
             plan = plans[i]
             # If this robot's plan is shorter, keep it at the last position
             if frame < len(plan):
-                route_idx, dist_traveled, lat, lon = plan[frame]
+                route_idx, dist_traveled, lat, lon, _, _ = plan[frame]
             else:
                 artists.extend(prev_artists[i])
                 continue
             # Optimization: If this frame is a stop and the previous frame was also this stop, just return prev_artists
             if frame > 0:
-                prev_route_idx, prev_dist_traveled, _, _ = plan[frame - 1]
+                prev_route_idx, prev_dist_traveled, _, _, _ = plan[frame - 1]
                 if (route_idx == prev_route_idx) and (dist_traveled == prev_dist_traveled):
                     artists.extend(prev_artists[i])
                     continue
@@ -414,12 +410,12 @@ def animate_hybrid_route(
     )
 
     visited = set()
-    target = set()
     not_visited = set()
+    target = set()
+
     for routes in robot_routes_per_stop:
         for route in routes:
-            for node in route:
-                not_visited.add(node)
+            not_visited.update(route)
 
     def update(frame):
         nonlocal van_artist, robot_artists, prev_van_artists, prev_robot_artists
@@ -451,7 +447,7 @@ def animate_hybrid_route(
         prev_robot_artists = []
 
         # VAN: Get van position for this frame
-        van_route_idx, _, van_lat, van_lon = hybrid_van_plan[frame]
+        van_route_idx, _, van_lat, van_lon, _, _, _ = hybrid_van_plan[frame]
         van_artist = draw_vehicle_at_point(van_artist, ax, van_img, van_lat, van_lon, van_img_height, van_img_width)
         prev_target = van_route[max(0, min(len(van_route)-1, van_route_idx))]
         next_idx = min(len(van_route)-1, van_route_idx+1)
@@ -464,9 +460,15 @@ def animate_hybrid_route(
         stop_idx, robot_frame = hybrid_robot_plan_indices[frame]
         if stop_idx is not None and robot_frame >= 0:
             robot_plans = robot_plans_per_stop[stop_idx]
-            for r_idx, plan in enumerate(robot_plans):
+            robot_paths = robot_paths_per_stop[stop_idx]
+            for r_idx, (plan, path) in enumerate(zip(robot_plans, robot_paths)):
                 if robot_frame < len(plan):
-                    route_idx, _, lat, lon = plan[robot_frame]
+                    route_idx, _, lat, lon, r_visited, r_target, r_not_visited = plan[robot_frame]
+                    visited.update(r_visited)
+                    not_visited.update(r_not_visited)
+                    target.update(r_target)
+                    target.discard(visited)
+                    not_visited.discard(visited)
                     artist = draw_vehicle_at_point(None, ax, robot_img, lat, lon, robot_img_height, robot_img_width)
                     route = robot_routes_per_stop[stop_idx][r_idx]
                     prev_idx = max(0, min(len(route)-1, route_idx))
@@ -476,6 +478,10 @@ def animate_hybrid_route(
                     route_line_artists = draw_route_lines(graph, ax, prev_target, next_target, color='orange')
                     robot_artists.append([artist] + route_line_artists)
                 else:
+                    prev_node = path[-1]
+                    if prev_node in target:
+                        visited.add(prev_node)
+                        target.discard(prev_node)
                     robot_artists.append([])
         target_artists = draw_target_sets(
             graph, ax, not_visited, visited, target, zorder=2
@@ -524,11 +530,14 @@ def build_van_animation_plan(graph, route, speed_mps, stop_duration, fps, sim_dt
         stop_duration (float): Duration to stop at each delivery in seconds.
         fps (float): Frames per second for the animation.
         sim_dt (float): Time to step the simulation in seconds.
-    Returns a list of (node_idx, dist_traveled, van lat, lon) for each frame, including stop frames at each delivery.
+    Returns a list of (node_idx, dist_traveled, van lat, lon, visited, target, not_visited) for each frame, including stop frames at each delivery.
     """
     # Set of delivery nodes for quick lookup
-    visited = dict.fromkeys(route, False)
-    visited[route[0]] = True  # Mark the start node as visited
+    visited = set()
+    not_visited = set(route)  # Initially all nodes are not visited
+    target = set()  # Nodes that are currently targets for delivery
+    visited.add(route[0])  # Mark the start node as visited
+    not_visited.discard(route[0])  # Remove start node from not visited
 
     if route[0] != route[-1]:
         # Ensure the route starts and ends at the same node
@@ -542,14 +551,19 @@ def build_van_animation_plan(graph, route, speed_mps, stop_duration, fps, sim_dt
     stop_frames = int(stop_duration * fps / sim_dt)
     for route_idx, node in enumerate(route[:-1]):
         # Always add stop frames at delivery nodes (except the very first, which is the start)
-        if not visited[node]:
-            visited[node] = True
+        if node not in visited and node in target:
+            visited.add(node)
+            target.discard(node)
             lat, lon = graph.nodes[node]['y'], graph.nodes[node]['x']
             for _ in range(stop_frames):
-                plan.append((route_idx, total_dist, lat, lon))
+                plan.append((route_idx, total_dist, lat, lon, visited, target, not_visited))
 
         # Move to next node
-        next_path = nx.shortest_path(graph, source=node, target=route[route_idx+1], weight='length')
+        next_node = route[route_idx + 1]
+        if next_node in not_visited:
+            target.add(next_node)
+            not_visited.discard(next_node)
+        next_path = nx.shortest_path(graph, source=node, target=next_node, weight='length')
         path += next_path[1:]
         seg_dist = 0
         time_extra = 0
@@ -566,13 +580,13 @@ def build_van_animation_plan(graph, route, speed_mps, stop_duration, fps, sim_dt
                 interp_dist = total_dist + frac * seg_dist
                 lat = (1 - frac) * lats[0] + frac * lats[1]
                 lon = (1 - frac) * lons[0] + frac * lons[1]
-                plan.append((route_idx, interp_dist, lat, lon))
+                plan.append((route_idx, interp_dist, lat, lon, visited, target, not_visited))
         total_dist += seg_dist
     # Add stop frames at the final node
-    if not visited[route[-1]]:
+    if route[-1] not in visited:
         lat, lon = graph.nodes[route[-1]]['y'], graph.nodes[route[-1]]['x']
         for _ in range(stop_frames):
-            plan.append((len(route)-1, dist, lat, lon))
+            plan.append((len(route)-1, dist, lat, lon, visited, target, not_visited))
     return plan, path
 
 
