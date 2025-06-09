@@ -90,69 +90,7 @@ def draw_targets(graph, ax, route, prev_idx, next_idx, zorder=2):
     return artists
 
 
-def step_animation_route(graph, route, img, img_height, img_width, speed_mps, dist_traveled, dt, ax=None, artist=None):
-    """
-    Creates a step in the animation for the vehicle moving along the route.
-    Args:
-        graph (networkx.MultiDiGraph): The graph representation of the map.
-        route (list): A list of node indices representing the route.
-        img (numpy.ndarray): The PNG image of the vehicle.
-        img_height (float): Height of the vehicle image in degrees.
-        img_width (float): Width of the vehicle image in degrees.
-        speed_mps (float): Speed of the vehicle in meters per second.
-        dist_traveled (float): Distance traveled by the vehicle in meters on the current route.
-        dt (float): Time to step the simulation in seconds.
-        ax (matplotlib.axes.Axes): The axes on which to plot the vehicle. If None, nothing is plotted.
-        artist (matplotlib.artist.Artist): The artist object to be drawn. If None, a new artist is created.
-    Returns:
-        dist_traveled (float): Updated distance traveled by the vehicle in meters.
-        overshoot (float): Amount of overshoot if the vehicle has reached the end of the route (m). None if not at the end.
-        artist (matplotlib.artist.Artist): The artist object representing the vehicle at the new position.
-    """
-    dist_traveled += speed_mps * dt
-    route_length = 0
-    # Make sure the path has the full route
-    path = [route[0]]
-    for i, node in enumerate(route[1:], start=1):
-        path += nx.shortest_path(
-            graph, source=path[-1], target=node, weight='length'
-        )
-
-    pos = None
-    prev_idx = -1
-    next_idx = -1
-    for i, node in enumerate(path[1:], start=0):
-        prev_node = path[i]
-        dist = nx.shortest_path_length(
-            graph, prev_node, node, weight='length'
-        )
-        if pos is None:
-            if node in route:
-                idx = route.index(node)
-                # Once we've visited a node, we don't need to visit it again
-                if idx > prev_idx:
-                    prev_idx = idx
-                    next_idx = idx + 1 if idx + 1 < len(route) else idx 
-            if route_length < dist_traveled <= route_length + dist:
-                lat = graph.nodes[node]['y'] - graph.nodes[prev_node]['y']
-                lon = graph.nodes[node]['x'] - graph.nodes[prev_node]['x']
-                pc = (dist_traveled - route_length) / dist
-                lat = lat * pc + graph.nodes[prev_node]['y']
-                lon = lon * pc + graph.nodes[prev_node]['x']
-                pos = (lat, lon)
-        route_length += dist
-
-    if pos is not None:
-        lat, lon = pos
-        if ax is not None:
-            vehicle_artist = draw_vehicle_at_point(artist, ax, img, lat, lon, img_height, img_width)
-            return dist_traveled, None, (prev_idx, next_idx), vehicle_artist
-        return dist_traveled, None, (prev_idx, next_idx), None
-    else:
-        return dist_traveled, dist_traveled - route_length, (prev_idx, next_idx), None
-
-
-def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_height=0.001, img_width=0.001, fps=30.):
+def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_height=0.001, img_width=0.001, fps=30., stop_duration=300.0):
     """
     Animates a TSP route on the map.
     Args:
@@ -165,38 +103,36 @@ def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_he
         img_height (float): Height of the vehicle image in degrees. (Relative to lat/lon)
         img_width (float): Width of the vehicle image in degrees. (Relative to lat/lon)
         fps (float): Frames per second for the animation. Defaults to 30.
+        stop_duration (float): Duration to stop at each delivery in seconds. Defaults to 5.0.
     Returns:
         FuncAnimation: The animation object.
     """
     if img is None:
         img = load_van_png()
 
-    dt = sim_dt / fps
-
     speed_mps = speed_kph * 1000 / 3600  # Convert speed to meters per second
-    dist_traveled = 0.0
 
-    # Calculate how many frames we need to animate
-    overshoot = None
-    num_frames = 0
-    while overshoot is None:
-        dist_traveled, overshoot, _, _ = step_animation_route(
-            graph, route, img, img_height, img_width, speed_mps=speed_mps, dist_traveled=dist_traveled, dt=dt)
-        num_frames += 1
-
+    plan, path, dists = build_animation_plan(graph, route, speed_mps, stop_duration, fps, sim_dt)
+    num_frames = len(plan)
     print(f"Starting animation with {num_frames} frames at {fps} fps.")
 
     plot_background_image(graph, ax)
 
     van_artist = None
     prev_artists = []
+    last_frame = None
 
     def update(frame):
-        nonlocal dist_traveled
-        nonlocal van_artist
-        nonlocal prev_artists
-        print(f"Updating frame {frame + 1}/{num_frames}...")
+        nonlocal van_artist, prev_artists, last_frame
 
+        # Optimization: If this frame is a stop and the previous frame was also this stop, just return prev_artists
+        path_idx, dist_traveled = plan[frame]
+        if frame > 0:
+            prev_path_idx, prev_dist_traveled = plan[frame - 1]
+            if (path_idx == prev_path_idx) and (dist_traveled == prev_dist_traveled):
+                return prev_artists
+
+        # Remove previous artists (route lines, arrows, targets)
         for artist in prev_artists:
             try:
                 if artist is not van_artist:
@@ -204,21 +140,35 @@ def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_he
             except Exception:
                 pass
 
-        overshoot = 0
-        dist_traveled, overshoot, (prev_idx, next_idx), van_artist = step_animation_route(
-            graph, route, img, img_height, img_width, ax=ax, speed_mps=speed_mps, dist_traveled=dist_traveled, dt=dt, artist=van_artist)
-        prev_target = route[prev_idx]
+        print(f"Updating frame {frame + 1}/{num_frames}")
+
+        # Find current segment
+        if path_idx < len(path) - 1:
+            prev_node = path[path_idx]
+            next_node = path[path_idx + 1]
+            seg_dist = dists[path_idx + 1] - dists[path_idx]
+            if seg_dist == 0:
+                lat = graph.nodes[prev_node]['y']
+                lon = graph.nodes[prev_node]['x']
+            else:
+                frac = (dist_traveled - dists[path_idx]) / seg_dist
+                lat = (1 - frac) * graph.nodes[prev_node]['y'] + frac * graph.nodes[next_node]['y']
+                lon = (1 - frac) * graph.nodes[prev_node]['x'] + frac * graph.nodes[next_node]['x']
+        else:
+            lat = graph.nodes[path[path_idx]]['y']
+            lon = graph.nodes[path[path_idx]]['x']
+
+        van_artist = draw_vehicle_at_point(van_artist, ax, img, lat, lon, img_height, img_width)
+        # Draw only the current segment and targets
+        prev_target = route[max(0, min(len(route)-1, path_idx))]
+        next_idx = min(len(route)-1, path_idx+1)
         next_target = route[next_idx]
+        print(path_idx, next_idx)
         route_line_artists = draw_route_lines(graph, ax, prev_target, next_target)
-        target_artists = draw_targets(graph, ax, route, prev_idx, next_idx)
+        target_artists = draw_targets(graph, ax, route, path_idx, next_idx)
         artists = [van_artist] + route_line_artists + target_artists
-        if artists is None:
-            print("No artists to draw, skipping frame.")
-            artists = []
         prev_artists = artists
-        if overshoot is not None:
-            dist_traveled = overshoot
-            return artists
+        last_frame = frame
         return artists
 
     ani = FuncAnimation(ax.figure, update, frames=num_frames, repeat=False, blit=False)
@@ -249,3 +199,49 @@ def load_robot_png():
         raise FileNotFoundError(f"PNG file not found at {png_path}")
     # Load the PNG image
     return mpimg.imread(png_path)
+
+
+def build_animation_plan(graph, route, speed_mps, stop_duration, fps, sim_dt):
+    """
+    Builds the animation plan for the route, including stop frames at each delivery.
+    Args:
+        graph (networkx.MultiDiGraph): The graph representation of the map.
+        route (list): A list of node indices representing the route.
+        speed_mps (float): Speed of the vehicle in meters per second.
+        stop_duration (float): Duration to stop at each delivery in seconds.
+        fps (float): Frames per second for the animation.
+        sim_dt (float): Time to step the simulation in seconds.
+    Returns a list of (node_idx, dist_traveled) for each frame, including stop frames at each delivery.
+    """
+
+    # Build the full path as a list of node indices
+    path = [route[0]]
+    for node in route[1:]:
+        path += nx.shortest_path(graph, source=path[-1], target=node, weight='length')
+
+    # Compute cumulative distances along the path
+    dists = [0]
+    for i in range(1, len(path)):
+        dists.append(dists[-1] + nx.shortest_path_length(graph, path[i-1], path[i], weight='length'))
+
+    # For each delivery node, find its index in the path
+    delivery_indices = [path.index(node) for node in route]
+
+    # Build the animation plan: (frame_path_idx, dist_traveled)
+    plan = []
+    dt = sim_dt / fps
+    for seg in range(len(delivery_indices) - 1):
+        start_idx = delivery_indices[seg]
+        end_idx = delivery_indices[seg + 1]
+        seg_dist = dists[end_idx] - dists[start_idx]
+        seg_time = seg_dist / speed_mps
+        seg_frames = int(seg_time / dt)
+        for f in range(seg_frames):
+            frac = f / seg_frames
+            interp_dist = dists[start_idx] + frac * seg_dist
+            plan.append((start_idx, interp_dist))
+        # Add stop frames at the delivery node
+        stop_frames = int(stop_duration * fps / sim_dt)
+        for _ in range(stop_frames):
+            plan.append((end_idx, dists[end_idx]))
+    return plan, path, dists
