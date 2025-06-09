@@ -34,15 +34,15 @@ if graph:
 
     tsp_route = find_shortest_route_visiting_all(graph, delivery_points, latitude, longitude)
     hns_routes = find_hub_and_spoke_routes(graph, delivery_points, latitude, longitude, stops_per_route=robot_packages_per_route)
-    # hns_route_agg = []
-    # for route in hns_routes:
-    #     hns_route_agg.extend(route)
 
     van_route, robot_routes = find_best_hybrid_route(
         graph, delivery_points, latitude, longitude, max_distance=100,
         num_robots=num_robots_per_van, packages_per_robot=robot_packages_per_route)
 
     if not animate:
+        hns_route_agg = []
+        for route in hns_routes:
+            hns_route_agg.extend(route)
         van_time = estimate_route_time(graph, tsp_route, max_speed=van_speed, stop_time=van_stop_time)
         robot_time = estimate_route_time(graph, hns_route_agg, max_speed=robot_speed, stop_time=robot_stop_time)
 
