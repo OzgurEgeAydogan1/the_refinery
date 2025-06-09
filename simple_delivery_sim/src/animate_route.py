@@ -168,7 +168,7 @@ def animate_hns_route(
     img_height=0.001,
     img_width=0.0005,
     fps=30.,
-    stop_duration=300.0
+    stop_duration=30.0
 ):
     """
     Animates multiple hub-and-spoke robot routes on the map in parallel.
@@ -360,7 +360,7 @@ def build_hub_and_spoke_animation_plans(graph, robot_routes, n_robots, speed_mps
     sorted_routes_n_distances = [(route, dist) for (route, dist) in sorted(sorted_routes_n_distances, key=lambda x: x[1])]
 
     # Now organise the routes into N groups of roughly equal length where N is the number of robots
-    grouped_routes = [[]] * n_robots
+    grouped_routes = [[] for _ in range(n_robots)]
     route_lens = [0.] * n_robots
     while len(sorted_routes_n_distances):
         idx = min(range(n_robots), key=lambda i: route_lens[i])
