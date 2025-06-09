@@ -189,13 +189,21 @@ def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_he
     plot_background_image(graph, ax)
 
     van_artist = None
+    prev_artists = []
 
     def update(frame):
         nonlocal dist_traveled
         nonlocal van_artist
+        nonlocal prev_artists
         print(f"Updating frame {frame + 1}/{num_frames}...")
-        if frame % num_frames == 0:
-            print("Looping animation.")
+
+        for artist in prev_artists:
+            try:
+                if artist is not van_artist:
+                    artist.remove()
+            except Exception:
+                pass
+
         overshoot = 0
         dist_traveled, overshoot, (prev_idx, next_idx), van_artist = step_animation_route(
             graph, route, img, img_height, img_width, ax=ax, speed_mps=speed_mps, dist_traveled=dist_traveled, dt=dt, artist=van_artist)
@@ -207,6 +215,7 @@ def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_he
         if artists is None:
             print("No artists to draw, skipping frame.")
             artists = []
+        prev_artists = artists
         if overshoot is not None:
             dist_traveled = overshoot
             return artists
