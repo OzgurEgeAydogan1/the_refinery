@@ -140,8 +140,6 @@ def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_he
             except Exception:
                 pass
 
-        print(f"Updating frame {frame + 1}/{num_frames}")
-
         # Find current segment
         if path_idx < len(path) - 1:
             prev_node = path[path_idx]
@@ -163,7 +161,7 @@ def animate_tsp_route(graph, route, speed_kph, ax, sim_dt=20.0, img=None, img_he
         prev_target = route[max(0, min(len(route)-1, path_idx))]
         next_idx = min(len(route)-1, path_idx+1)
         next_target = route[next_idx]
-        print(path_idx, next_idx)
+        print(f"Updating frame {frame + 1}/{num_frames}: from {path_idx+1} to {next_idx+1} / {len(route)}")
         route_line_artists = draw_route_lines(graph, ax, prev_target, next_target)
         target_artists = draw_targets(graph, ax, route, path_idx, next_idx)
         artists = [van_artist] + route_line_artists + target_artists
@@ -213,35 +211,36 @@ def build_animation_plan(graph, route, speed_mps, stop_duration, fps, sim_dt):
         sim_dt (float): Time to step the simulation in seconds.
     Returns a list of (node_idx, dist_traveled) for each frame, including stop frames at each delivery.
     """
+    # Set of delivery nodes for quick lookup
+    visited = dict.fromkeys(route, False)
+    visited[route[0]] = True  # Mark the start node as visited
 
-    # Build the full path as a list of node indices
-    path = [route[0]]
-    for node in route[1:]:
-        path += nx.shortest_path(graph, source=path[-1], target=node, weight='length')
-
-    # Compute cumulative distances along the path
-    dists = [0]
-    for i in range(1, len(path)):
-        dists.append(dists[-1] + nx.shortest_path_length(graph, path[i-1], path[i], weight='length'))
-
-    # For each delivery node, find its index in the path
-    delivery_indices = [path.index(node) for node in route]
-
-    # Build the animation plan: (frame_path_idx, dist_traveled)
+    # Build the animation plan
     plan = []
+    dists = [0]
+    total_dist = 0.0
+    path = [route[0]]
     dt = sim_dt / fps
-    for seg in range(len(delivery_indices) - 1):
-        start_idx = delivery_indices[seg]
-        end_idx = delivery_indices[seg + 1]
-        seg_dist = dists[end_idx] - dists[start_idx]
-        seg_time = seg_dist / speed_mps
-        seg_frames = int(seg_time / dt)
-        for f in range(seg_frames):
-            frac = f / seg_frames
-            interp_dist = dists[start_idx] + frac * seg_dist
-            plan.append((start_idx, interp_dist))
-        # Add stop frames at the delivery node
-        stop_frames = int(stop_duration * fps / sim_dt)
+    stop_frames = int(stop_duration * fps / sim_dt)
+    for route_idx, node in enumerate(route[:-1]):
+        path += nx.shortest_path(graph, source=node, target=route[route_idx+1], weight='length')
+        dist = nx.shortest_path_length(graph, source=node, target=route[route_idx+1], weight='length')
+        total_dist += dist
+        dists.append(total_dist)
+        # Always add stop frames at delivery nodes (except the very first, which is the start)
+        if not visited[node]:
+            visited[node] = True
+            for _ in range(stop_frames):
+                plan.append((route_idx, dist))
+        # Move to next node
+        time = dist / speed_mps if speed_mps > 0 else 0
+        frames = max(1, int(time / dt))
+        for f in range(frames):
+            frac = f / frames
+            interp_dist = total_dist + frac * dist
+            plan.append((route_idx, interp_dist))
+    # Add stop frames at the final node
+    if not visited[route[-1]]:
         for _ in range(stop_frames):
-            plan.append((end_idx, dists[end_idx]))
+            plan.append((len(route)-1, dist))
     return plan, path, dists
