@@ -165,7 +165,7 @@ def animate_hns_route(
     ax,
     sim_dt=20.0,
     img=None,
-    img_height=0.001,
+    img_height=0.0013,
     img_width=0.0005,
     fps=30.,
     stop_duration=30.0
@@ -241,7 +241,8 @@ def animate_hns_route(
             robot_frame_artists = [robot_artists[i]] + route_line_artists + target_artists
             prev_artists[i] = robot_frame_artists
             artists.extend(robot_frame_artists)
-        print(f"Updating frame {frame + 1}/{num_frames}")
+        if (frame + 1) % 10 == 0:
+            print(f"Updating frame {frame + 1}/{num_frames}")
         return artists
 
     ani = FuncAnimation(ax.figure, update, frames=num_frames, repeat=False, blit=False)
@@ -289,6 +290,10 @@ def build_van_animation_plan(graph, route, speed_mps, stop_duration, fps, sim_dt
     # Set of delivery nodes for quick lookup
     visited = dict.fromkeys(route, False)
     visited[route[0]] = True  # Mark the start node as visited
+
+    if route[0] != route[-1]:
+        # Ensure the route starts and ends at the same node
+        route = route + [route[0]]
 
     # Build the animation plan
     plan = []
@@ -357,7 +362,7 @@ def build_hub_and_spoke_animation_plans(graph, robot_routes, n_robots, speed_mps
     ]
     # First sort the paths by distance to ensure robots travel similar distances
     sorted_routes_n_distances = zip(robot_routes, total_distances)
-    sorted_routes_n_distances = [(route, dist) for (route, dist) in sorted(sorted_routes_n_distances, key=lambda x: x[1])]
+    sorted_routes_n_distances = [(route, dist) for (route, dist) in sorted(sorted_routes_n_distances, key=lambda x: x[1], reverse=True)]
 
     # Now organise the routes into N groups of roughly equal length where N is the number of robots
     grouped_routes = [[] for _ in range(n_robots)]
