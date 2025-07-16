@@ -262,13 +262,13 @@ def animate_hns_route(
             plan = plans[i]
             # If this robot's plan is shorter, keep it at the last position
             if frame < len(plan):
-                route_idx, dist_traveled, lat, lon, _, _ = plan[frame]
+                route_idx, dist_traveled, lat, lon, _, _, _ = plan[frame]
             else:
                 artists.extend(prev_artists[i])
                 continue
             # Optimization: If this frame is a stop and the previous frame was also this stop, just return prev_artists
             if frame > 0:
-                prev_route_idx, prev_dist_traveled, _, _, _ = plan[frame - 1]
+                prev_route_idx, prev_dist_traveled, _, _, _, _, _ = plan[frame - 1]
                 if (route_idx == prev_route_idx) and (dist_traveled == prev_dist_traveled):
                     artists.extend(prev_artists[i])
                     continue
