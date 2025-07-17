@@ -1,0 +1,2 @@
+
+-DCATKIN_DEVEL_PREFIX=/home/whitney/the_refinery/catkin_ws/devel -DCMAKE_INSTALL_PREFIX=/home/whitney/the_refinery/catkin_ws/install -G Unix Makefiles
