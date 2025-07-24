@@ -1,2 +1,1 @@
-source;share/wf_tron/environment/ament_prefix_path.sh
-source;share/wf_tron/environment/path.sh
+/home/whitney/the_refinery/ros2_ws/build/wf_tron/ament_cmake_environment_hooks/local_setup.dsv

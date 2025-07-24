@@ -1,0 +1,1 @@
+/home/whitney/the_refinery/ros2_ws/build/pointfoot_sdk_sim/ament_cmake_environment_hooks/local_setup.bash
