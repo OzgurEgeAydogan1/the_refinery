@@ -10,8 +10,8 @@
 
 #pragma once
 
-#include <hardware_interface/internal/hardware_resource_manager.h>
-#include <hardware_interface/joint_state_interface.h>
+#include <hardware_interface/resource_manager.hpp>
+// #include <hardware_interface/joint_state_interface.h>
 
 namespace pointfoot_gazebo
 {

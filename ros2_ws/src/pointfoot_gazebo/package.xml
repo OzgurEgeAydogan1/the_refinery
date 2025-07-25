@@ -15,9 +15,10 @@
   <depend>gazebo_ros2_control</depend>
   <depend>hardware_interface</depend>
   <depend>realtime_tools</depend>
-  <depend>pointfoot_sdk_sim</depend>
+  <depend>limxsdk-lowlevel</depend>
 
   <export>
+    <hardware_interface plugin="${prefix}/pointfoot_hardware_plugin.xml"/>
     <build_type>ament_cmake</build_type>
   </export>
 </package>

@@ -52,3 +52,4 @@ simple_delivery_sim/cache
 
 .vscode
 build/
+**/log/
