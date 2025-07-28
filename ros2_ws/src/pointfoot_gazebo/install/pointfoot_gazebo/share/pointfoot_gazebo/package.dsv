@@ -1,5 +1,0 @@
-source;share/pointfoot_gazebo/local_setup.bash
-source;share/pointfoot_gazebo/local_setup.dsv
-source;share/pointfoot_gazebo/local_setup.ps1
-source;share/pointfoot_gazebo/local_setup.sh
-source;share/pointfoot_gazebo/local_setup.zsh
