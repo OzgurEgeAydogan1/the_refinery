@@ -34,32 +34,32 @@ namespace pointfoot_gazebo
      * @param kd Pointer to the Kd data.
      * @param ff Pointer to the feedforward data.
      *
-     * @throw hardware_interface::HardwareInterfaceException If any of the data pointers is null.
+     * @throw std::runtime_error If any of the data pointers is null.
      */
     HybridJointHandle(const JointStateHandle &js, double *posDes, double *velDes, double *kp, double *kd, double *ff)
         : JointStateHandle(js), posDes_(posDes), velDes_(velDes), kp_(kp), kd_(kd), ff_(ff)
     {
       if (posDes_ == nullptr)
       {
-        throw hardware_interface::HardwareInterfaceException("Cannot create handle '" + js.getName() +
+        throw std::runtime_error("Cannot create handle '" + js.getName() +
                                                              "'. Position desired data pointer is null.");
       }
       if (velDes_ == nullptr)
       {
-        throw hardware_interface::HardwareInterfaceException("Cannot create handle '" + js.getName() +
+        throw std::runtime_error("Cannot create handle '" + js.getName() +
                                                              "'. Velocity desired data pointer is null.");
       }
       if (kp_ == nullptr)
       {
-        throw hardware_interface::HardwareInterfaceException("Cannot create handle '" + js.getName() + "'. Kp data pointer is null.");
+        throw std::runtime_error("Cannot create handle '" + js.getName() + "'. Kp data pointer is null.");
       }
       if (kd_ == nullptr)
       {
-        throw hardware_interface::HardwareInterfaceException("Cannot create handle '" + js.getName() + "'. Kd data pointer is null.");
+        throw std::runtime_error("Cannot create handle '" + js.getName() + "'. Kd data pointer is null.");
       }
       if (ff_ == nullptr)
       {
-        throw hardware_interface::HardwareInterfaceException("Cannot create handle '" + js.getName() +
+        throw std::runtime_error("Cannot create handle '" + js.getName() +
                                                              "'. Feedforward data pointer is null.");
       }
     }

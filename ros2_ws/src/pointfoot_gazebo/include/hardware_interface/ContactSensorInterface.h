@@ -31,13 +31,13 @@ namespace pointfoot_gazebo
          * @brief Constructor for ContactSensorHandle.
          * @param name The name of the contact sensor.
          * @param isContact A pointer to a boolean indicating the contact status of the sensor.
-         * @throw hardware_interface::HardwareInterfaceException if the isContact pointer is null.
+         * @throw std::runtime_error if the isContact pointer is null.
          */
         ContactSensorHandle(const std::string &name, const bool *isContact) : name_(name), isContact_(isContact)
         {
             if (isContact == nullptr)
             {
-                throw hardware_interface::HardwareInterfaceException("Cannot create handle '" + name + "'. isContact pointer is null.");
+                throw std::runtime_error("Cannot create handle '" + name + "'. isContact pointer is null.");
             }
         }
 
