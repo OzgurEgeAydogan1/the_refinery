@@ -1,9 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
 project(pointfoot_gazebo)
 
-## Compile as C++17
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 ## Find dependencies
 find_package(ament_cmake REQUIRED)
@@ -21,7 +19,7 @@ include_directories(
 
 ## Library: pointfoot_gazebo
 add_library(${PROJECT_NAME} SHARED
-  src/pointfoot_hardware.cpp
+  src/PointFootHWSim.cpp
 )
 
 ## Link libraries
@@ -36,7 +34,7 @@ target_link_libraries(${PROJECT_NAME}
 )
 
 ## Export plugin description
-pluginlib_export_plugin_description_file(hardware_interface pointfoot_hardware_plugin.xml)
+pluginlib_export_plugin_description_file(hardware_interface pointfoot_hw_sim_plugins.xml)
 
 ## Install
 install(

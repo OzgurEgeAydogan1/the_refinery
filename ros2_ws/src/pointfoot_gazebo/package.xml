@@ -18,7 +18,7 @@
   <depend>limxsdk-lowlevel</depend>
 
   <export>
-    <hardware_interface plugin="${prefix}/pointfoot_hardware_plugin.xml"/>
+    <hardware_interface plugin="${prefix}/pointfoot_hw_sim_plugins.xml"/>
     <build_type>ament_cmake</build_type>
   </export>
 </package>

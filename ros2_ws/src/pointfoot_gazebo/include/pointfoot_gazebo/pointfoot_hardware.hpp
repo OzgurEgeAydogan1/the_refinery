@@ -15,8 +15,8 @@
 // #include <hardware_interface/joint_command_interface.h>
 #include <hardware_interface/types/hardware_interface_type_values.hpp>
 
-#include "hardware_interface/ContactSensorInterface.h"
-#include "hardware_interface/HybridJointInterface.h"
+// #include "hardware_interface/ContactSensorInterface.h"
+// #include "hardware_interface/HybridJointInterface.h"
 #include "limxsdk/pointfoot_sim.h"
 
 namespace pointfoot_gazebo
