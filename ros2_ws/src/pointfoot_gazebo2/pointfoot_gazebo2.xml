@@ -1,0 +1,9 @@
+<library path="pointfoot_gazebo2">
+  <class name="pointfoot_gazebo2/RRBotSystemPositionOnlyHardware"
+         type="pointfoot_gazebo2::RRBotSystemPositionOnlyHardware"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>
+      The ros2_control RRbot example using a system hardware interface-type.
+    </description>
+  </class>
+</library>
