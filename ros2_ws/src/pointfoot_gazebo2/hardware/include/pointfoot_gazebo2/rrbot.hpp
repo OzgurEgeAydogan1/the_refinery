@@ -29,10 +29,10 @@
 
 namespace pointfoot_gazebo2
 {
-class RRBotSystemPositionOnlyHardware : public hardware_interface::SystemInterface
+class PointFootHWSim : public hardware_interface::SystemInterface
 {
 public:
-  RCLCPP_SHARED_PTR_DEFINITIONS(RRBotSystemPositionOnlyHardware)
+  RCLCPP_SHARED_PTR_DEFINITIONS(PointFootHWSim)
 
   hardware_interface::CallbackReturn on_init(
     const hardware_interface::HardwareInfo & info) override;

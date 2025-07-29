@@ -9,7 +9,7 @@
           <plugin>gz_ros2_control/GazeboSimSystem</plugin>
         </xacro:if>
         <xacro:unless value="${use_gazebo}">
-          <plugin>pointfoot_gazebo2/RRBotSystemPositionOnlyHardware</plugin>
+          <plugin>pointfoot_gazebo2/PointFootHWSim</plugin>
           <param name="example_param_hw_start_duration_sec">0</param>
           <param name="example_param_hw_stop_duration_sec">3.0</param>
           <param name="example_param_hw_slowdown">100</param>
