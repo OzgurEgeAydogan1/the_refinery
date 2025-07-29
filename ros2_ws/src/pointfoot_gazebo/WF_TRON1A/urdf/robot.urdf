@@ -42,7 +42,9 @@
     </material>
     <!-- ros_control plugin -->
     <gazebo>
-        <plugin filename="libpointfoot_hw_sim.so" name="gazebo_ros2_control">
+        <plugin filename="libpointfoot_hw_sim.so" name="gazebo_ros_control">
+            <robotNamespace>/</robotNamespace>
+            <robotParam>robot_description</robotParam>
             <robotSimType>pointfoot_gazebo/PointFootHWSim</robotSimType>
         </plugin>
     </gazebo>

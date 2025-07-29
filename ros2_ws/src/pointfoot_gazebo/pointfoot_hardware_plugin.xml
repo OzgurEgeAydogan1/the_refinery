@@ -1,7 +1,0 @@
-<library path="libpointfoot_gazebo.so">
-  <class name="pointfoot_gazebo/PointFootHardware"
-         type="pointfoot_gazebo::PointFootHardware"
-         base_class_type="hardware_interface::SystemInterface">
-    <description>ROS 2 hardware interface for PointFoot simulation</description>
-  </class>
-</library>
