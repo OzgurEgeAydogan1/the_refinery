@@ -55,7 +55,7 @@ install(
   DESTINATION include/pointfoot_gazebo2
 )
 install(
-  DIRECTORY description/launch description/ros2_control description/urdf description/gazebo
+  DIRECTORY description/launch description/ros2_control description/urdf description/WF_TRON1A description/gazebo
   DESTINATION share/pointfoot_gazebo2
 )
 install(
