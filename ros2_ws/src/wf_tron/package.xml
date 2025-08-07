@@ -3,7 +3,7 @@
 <package format="3">
   <name>wf_tron</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Wheeled-foot Tron Library</description>
   <maintainer email="whitney@refinedrobotics.com">Whitney Huang</maintainer>
   <license>Apache-2.0</license>
 
