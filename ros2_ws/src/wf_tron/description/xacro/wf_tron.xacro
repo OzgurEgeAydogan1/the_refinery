@@ -120,7 +120,7 @@
         </plugin>
     </gazebo>
 
-   
+   <!-- TODO: From the original xacro file, need to add these back in -->
    <!-- <xacro:if value="$(arg use_gazebo)">
         <ros2_control name="pointfoot_gazebo_ros2_control_settings" type="system">
             <hardware>

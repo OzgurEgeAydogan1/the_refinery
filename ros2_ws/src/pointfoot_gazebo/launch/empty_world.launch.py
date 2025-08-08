@@ -7,6 +7,7 @@ from launch_ros.substitutions import FindPackageShare
 import os
 import sys
 
+
 def generate_launch_description():
     robot_type = os.getenv("ROBOT_TYPE")
 
@@ -17,17 +18,18 @@ def generate_launch_description():
 
     # Get URDF file path
     urdf_file = PathJoinSubstitution(
-        [FindPackageShare("robot_description"), "pointfoot/"+ robot_type +"/xacro", "robot.xacro"]
+        [FindPackageShare("robot_description"), "pointfoot/" +
+         robot_type + "/xacro", "robot.xacro"]
     )
 
     # Load the URDF file
     robot_description = Command(["xacro ", urdf_file, " ",
-            "use_gazebo:=",
-            'true',
-            " ",
-            "use_support:=",
-            'false',
-            " ",])
+                                 "use_gazebo:=",
+                                 'true',
+                                 " ",
+                                 "use_support:=",
+                                 'false',
+                                 " ",])
 
     # Get world file path
     world_file = os.path.join(
@@ -39,21 +41,22 @@ def generate_launch_description():
     return LaunchDescription([
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource([
-                PathJoinSubstitution([FindPackageShare("gazebo_ros"), "launch", "gazebo.launch.py"])
+                PathJoinSubstitution(
+                    [FindPackageShare("gazebo_ros"), "launch", "gazebo.launch.py"])
             ]),
             launch_arguments={
-                'world': world_file, 
+                'world': world_file,
                 'pause': 'false',
                 'verbose': 'false'
             }.items(),
-            
+
         ),
 
         Node(
-            package='gazebo_ros', 
-            executable='spawn_entity.py', 
-            arguments=['-topic', 'robot_description', '-entity', 'pointfoot_entity', 
-                      '-x', '0', '-y', '0', '-z', '0.82'],
+            package='gazebo_ros',
+            executable='spawn_entity.py',
+            arguments=['-topic', 'robot_description', '-entity', 'pointfoot_entity',
+                       '-x', '0', '-y', '0', '-z', '0.82'],
             output='screen'
         ),
         Node(
@@ -64,4 +67,3 @@ def generate_launch_description():
             parameters=[{'robot_description': robot_description}],
         ),
     ])
-

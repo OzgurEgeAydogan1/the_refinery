@@ -1,5 +1,4 @@
 import os
-import pytest
 import unittest
 
 from ament_index_python.packages import get_package_share_directory
@@ -8,8 +7,9 @@ from launch.actions import IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_testing.actions import ReadyToTest
 
-import rclpy
 import psutil
+import pytest
+import rclpy
 
 
 # Executes the given launch file and checks if all nodes can be started
@@ -18,11 +18,11 @@ def generate_test_description():
     launch_include = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(
-                get_package_share_directory("wf_tron"),
-                "launch/wf_tron.launch.py",
+                get_package_share_directory('wf_tron'),
+                'launch/wf_tron.launch.py',
             )
         ),
-        launch_arguments={"gui": "false"}.items(),
+        launch_arguments={'gui': 'false'}.items(),
     )
 
     return LaunchDescription([launch_include, ReadyToTest()])
@@ -40,11 +40,11 @@ class TestFixture(unittest.TestCase):
     def tearDownClass(cls):
         for proc in psutil.process_iter():
             # check whether the process name matches
-            if proc.name() == "ruby":
+            if proc.name() == 'ruby':
                 proc.kill()
-            if "gz sim" in proc.name():
+            if 'gz sim' in proc.name():
                 proc.kill()
         rclpy.shutdown()
 
     def setUp(self):
-        self.node = rclpy.create_node("test_node")
+        self.node = rclpy.create_node('test_node')

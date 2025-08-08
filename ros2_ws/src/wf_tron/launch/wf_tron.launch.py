@@ -1,14 +1,16 @@
+import os
+
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.actions import RegisterEventHandler
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution, TextSubstitution
 
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
-import os
 
 def generate_launch_description():
     # Launch Arguments
@@ -16,19 +18,19 @@ def generate_launch_description():
 
     def robot_state_publisher(context):
         # Get URDF or SDF via xacro
-        robot_description_content = Command(
-            [
-                PathJoinSubstitution([FindExecutable(name='xacro')]),
-                ' ',
-                PathJoinSubstitution([
-                    FindPackageShare('wf_tron'),
-                    'description',
-                    'xacro',
-                    f'wf_tron.xacro'
-                ]),
-            ]
-        )
-        robot_description = {'robot_description': robot_description_content}
+        robot_description_content = Command([
+        FindExecutable(name='xacro'),
+        TextSubstitution(text=' '),
+        PathJoinSubstitution([
+            FindPackageShare('wf_tron'),
+            'description',
+            'xacro',
+            'wf_tron.xacro',
+        ]),
+    ])
+        robot_description = {
+            'robot_description': ParameterValue(robot_description_content, value_type=str)
+        }
         node_robot_state_publisher = Node(
             package='robot_state_publisher',
             executable='robot_state_publisher',
@@ -53,7 +55,7 @@ def generate_launch_description():
             '-topic', 'robot_description',
             '-name', 'wf_tron',
             '-allow_renaming', 'true',
-            '-z', '1.0',    
+            '-z', '1.0',
         ],
     )
 
@@ -69,7 +71,7 @@ def generate_launch_description():
             'position_forward_controller',
             '--param-file',
             robot_controllers,
-            ],
+        ],
     )
 
     # Bridge
