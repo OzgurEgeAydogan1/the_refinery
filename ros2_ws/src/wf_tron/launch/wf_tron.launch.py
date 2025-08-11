@@ -5,7 +5,8 @@ from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, Opaq
 from launch.actions import RegisterEventHandler
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution, TextSubstitution
+from launch.substitutions import Command, FindExecutable, LaunchConfiguration, \
+    PathJoinSubstitution, TextSubstitution
 
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -19,15 +20,15 @@ def generate_launch_description():
     def robot_state_publisher(context):
         # Get URDF or SDF via xacro
         robot_description_content = Command([
-        FindExecutable(name='xacro'),
-        TextSubstitution(text=' '),
-        PathJoinSubstitution([
-            FindPackageShare('wf_tron'),
-            'description',
-            'xacro',
-            'wf_tron.xacro',
-        ]),
-    ])
+            FindExecutable(name='xacro'),
+            TextSubstitution(text=' '),
+            PathJoinSubstitution([
+                FindPackageShare('wf_tron'),
+                'description',
+                'xacro',
+                'wf_tron.xacro',
+            ]),
+        ])
         robot_description = {
             'robot_description': ParameterValue(robot_description_content, value_type=str)
         }
