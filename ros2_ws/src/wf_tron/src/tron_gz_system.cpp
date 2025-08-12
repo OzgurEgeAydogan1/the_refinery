@@ -52,6 +52,9 @@
 #include <hardware_interface/lexical_casts.hpp>
 #include <hardware_interface/types/hardware_interface_type_values.hpp>
 
+static limxsdk::PointFootSim *pf;
+static int motor_number;
+
 struct jointData
 {
   /// \brief Joint's names.
@@ -207,6 +210,14 @@ bool TronHWSim::initSim(
   sim::EntityComponentManager & _ecm,
   unsigned int update_rate)
 {
+  // Initialize the PointFootSim instance and connect to the robot at IP address 127.0.0.1
+  pf = limxsdk::PointFootSim::getInstance();
+  pf->init("127.0.0.1");
+
+  motor_number = pf->getMotorNumber();
+
+  RCLCPP_INFO(rclcpp::get_logger("wf_tron"), "Found %d motors", motor_number);
+
   this->dataPtr = std::make_unique<TronHWSimPrivate>();
   this->dataPtr->last_update_sim_time_ros_ = rclcpp::Time();
 
