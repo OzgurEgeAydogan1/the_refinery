@@ -29,4 +29,44 @@ if(BUILD_TESTING)
   # ament_lint_auto_find_test_dependencies()
 endif()
 
+add_library(tron_hardware_sim_plugins SHARED
+  src/tron_gz_system.cpp
+)
+target_link_libraries(tron_hardware_sim_plugins
+PUBLIC
+  gz-sim::gz-sim
+  hardware_interface::mock_components
+  rclcpp::rclcpp
+  rclcpp_lifecycle::rclcpp_lifecycle
+)
+
+## Install
+install(TARGETS
+  tron_hardware_sim_plugins
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
+)
+
+install(DIRECTORY
+  include/
+  DESTINATION include
+)
+
+# Testing and linting
+if(BUILD_TESTING)
+  find_package(ament_lint_auto REQUIRED)
+  ament_lint_auto_find_test_dependencies()
+endif()
+
+ament_export_include_directories(include)
+ament_export_libraries(${PROJECT_NAME}-system gz_hardware_plugins)
+
+# Install directories
+install(TARGETS ${PROJECT_NAME}-system
+  DESTINATION lib
+)
+
+pluginlib_export_plugin_description_file(gz_ros2_control gz_hardware_plugins.xml)
+
 ament_package()

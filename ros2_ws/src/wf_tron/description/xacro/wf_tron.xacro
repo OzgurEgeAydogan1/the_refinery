@@ -85,7 +85,7 @@
 
     <ros2_control name="GazeboSimSystem" type="system">
         <hardware>
-            <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+            <plugin>wf_tron/GzSystem</plugin>
         </hardware>
 
         <xacro:macro name="joint" params="name min_e max_e">
