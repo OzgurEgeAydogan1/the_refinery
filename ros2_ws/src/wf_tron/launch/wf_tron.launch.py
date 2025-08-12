@@ -5,8 +5,8 @@
 import os
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
-from launch.actions import RegisterEventHandler
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, \
+    RegisterEventHandler, SetEnvironmentVariable
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, FindExecutable, LaunchConfiguration, \
@@ -95,6 +95,11 @@ def generate_launch_description():
     )
 
     ld = LaunchDescription([
+        # Environment Variables
+        SetEnvironmentVariable(
+            name='ROBOT_TYPE',
+            value='WF_TRON1A'
+        ),
         # Launch gazebo environment
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(

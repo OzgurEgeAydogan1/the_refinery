@@ -15,18 +15,29 @@ find_package(hardware_interface REQUIRED)
 find_package(gz_sim_vendor REQUIRED)   # Vendor package
 find_package(gz-sim REQUIRED)          # The actual Gazebo Sim library
 
+# --- OEM SDK paths ---
+include_directories(/opt/limxsdk/include)
+link_directories(/opt/limxsdk/lib)
+
+# declare cpp library (tron_hardware_sim_plugins)
 add_library(tron_hardware_sim_plugins src/tron_gz_system.cpp)
 add_library(wf_tron::tron_hardware_sim_plugins ALIAS tron_hardware_sim_plugins)
 target_compile_features(tron_hardware_sim_plugins PUBLIC c_std_99 cxx_std_17)  # Require C99 and C++17
 target_include_directories(tron_hardware_sim_plugins PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
+  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>
+)
 ament_target_dependencies(tron_hardware_sim_plugins
   hardware_interface
   rclcpp
 )
 target_link_libraries(tron_hardware_sim_plugins
   gz-sim::gz-sim
+  pointfoot_sdk_sim            # <-- OEM SDK simulation library
+)
+set_target_properties(tron_hardware_sim_plugins PROPERTIES
+  BUILD_RPATH "/opt/limxsdk/lib"
+  INSTALL_RPATH "/opt/limxsdk/lib"
 )
 
 # Causes the visibility macros to use dllexport rather than dllimport,
