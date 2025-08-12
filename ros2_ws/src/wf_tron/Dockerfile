@@ -26,10 +26,14 @@ RUN rosdep init && rosdep update
 WORKDIR /ros2_ws
 COPY . src/wf_tron
 
+RUN src/wf_tron/external_libs/install_sdks.sh
+
+RUN echo "source /opt/ros/jazzy/setup.bash" >> /root/.bashrc
+RUN echo "source /ros2_ws/src/install/setup.bash" >> /root/.bashrc
+
 RUN rosdep install --from-paths src --ignore-src -r -y
 
 RUN . /opt/ros/jazzy/setup.sh && colcon build
 
-# 8. Source ROS and your workspace, then launch
 CMD ["/bin/bash", "-c", "source /opt/ros/jazzy/setup.sh && source install/setup.bash && ros2 launch wf_tron wf_tron.launch.py"]
 
