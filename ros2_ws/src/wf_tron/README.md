@@ -42,7 +42,18 @@ which will effectively do the same thing as the above instructions
 
 See `config/pointfoot_gazebo.yaml`. Make sure it's in `joint_group_effort` mode, and you will need to modify the xacro in `description/xacro/wf_tron.xacro` as well.
 
-In a new terminal (after sourcing the bash file):
+Open a new terminal, and make sure the setup file is sourced. If you're using Docker you will need to run this first (skip otherwise):
+```
+docker exec -it [container_name] /bin/bash
+source /opt/ros/jazzy/setup.bash
+```
+
+For position control (default):
+```
+ros2 topic pub /position_forward_controller/commands std_msgs/msg/Float64MultiArray "data: [10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0]"
+```
+
+For effort control:
 ```
 ros2 topic pub /joint_group_effort_controller/commands std_msgs/msg/Float64MultiArray "data: [10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0]"
 ```

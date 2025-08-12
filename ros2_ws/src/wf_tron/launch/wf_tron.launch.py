@@ -1,3 +1,7 @@
+# Launch architecture:
+# Using gz_ros2_control's framework for integrating ros2_control and Gazebo: https://control.ros.org/jazzy/doc/gz_ros2_control/doc/index.html
+# More details on the architecture can be found here: https://control.ros.org/jazzy/doc/resources/resources.html#images
+
 import os
 
 from launch import LaunchDescription
