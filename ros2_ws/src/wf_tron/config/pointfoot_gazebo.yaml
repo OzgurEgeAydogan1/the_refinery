@@ -1,0 +1,34 @@
+/**/controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+/**/position_forward_controller:
+  ros__parameters:
+    type: forward_command_controller/ForwardCommandController
+    joints:
+      - abad_L_joint
+      - abad_R_joint
+      - hip_L_joint
+      - hip_R_joint
+      - knee_L_joint
+      - knee_R_joint
+      - wheel_L_joint
+      - wheel_R_joint
+    interface_name: "position"
+
+# /**/joint_group_effort_controller:
+#   ros__parameters:
+#     type: effort_controllers/JointGroupEffortController
+#     joints:
+#       - abad_L_joint
+#       - abad_R_joint
+#       - hip_L_joint
+#       - hip_R_joint
+#       - knee_L_joint
+#       - knee_R_joint
+#       - wheel_L_joint
+#       - wheel_R_joint
+#     interface_name: effort
