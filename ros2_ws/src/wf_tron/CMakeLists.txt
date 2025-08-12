@@ -1,8 +1,49 @@
 cmake_minimum_required(VERSION 3.10)
-project(wf_tron LANGUAGES CXX)
+project(wf_tron)
+
+if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_ros REQUIRED)
+find_package(gz_ros2_control REQUIRED)
+find_package(pluginlib REQUIRED)
+find_package(hardware_interface REQUIRED)
+
+find_package(gz_sim_vendor REQUIRED)   # Vendor package
+find_package(gz-sim REQUIRED)          # The actual Gazebo Sim library
+
+add_library(tron_hardware_sim_plugins src/tron_gz_system.cpp)
+add_library(wf_tron::tron_hardware_sim_plugins ALIAS tron_hardware_sim_plugins)
+target_compile_features(tron_hardware_sim_plugins PUBLIC c_std_99 cxx_std_17)  # Require C99 and C++17
+target_include_directories(tron_hardware_sim_plugins PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
+ament_target_dependencies(tron_hardware_sim_plugins
+  hardware_interface
+  rclcpp
+)
+target_link_libraries(tron_hardware_sim_plugins
+  gz-sim::gz-sim
+)
+
+# Causes the visibility macros to use dllexport rather than dllimport,
+# which is appropriate when building the dll but not consuming it.
+target_compile_definitions(tron_hardware_sim_plugins PRIVATE "WF_TRON_BUILDING_LIBRARY")
+
+install(
+  DIRECTORY include/
+  DESTINATION include/${PROJECT_NAME}
+)
+install(
+  TARGETS tron_hardware_sim_plugins
+  EXPORT export_${PROJECT_NAME}
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
+)
 
 install(DIRECTORY
   launch
@@ -29,44 +70,16 @@ if(BUILD_TESTING)
   # ament_lint_auto_find_test_dependencies()
 endif()
 
-add_library(tron_hardware_sim_plugins SHARED
-  src/tron_gz_system.cpp
+ament_export_include_directories(
+  "include/${PROJECT_NAME}"
 )
-target_link_libraries(tron_hardware_sim_plugins
-PUBLIC
-  gz-sim::gz-sim
-  hardware_interface::mock_components
-  rclcpp::rclcpp
-  rclcpp_lifecycle::rclcpp_lifecycle
-)
-
-## Install
-install(TARGETS
+ament_export_libraries(
   tron_hardware_sim_plugins
-  ARCHIVE DESTINATION lib
-  LIBRARY DESTINATION lib
-  RUNTIME DESTINATION bin
+)
+ament_export_targets(
+  export_${PROJECT_NAME}
 )
 
-install(DIRECTORY
-  include/
-  DESTINATION include
-)
-
-# Testing and linting
-if(BUILD_TESTING)
-  find_package(ament_lint_auto REQUIRED)
-  ament_lint_auto_find_test_dependencies()
-endif()
-
-ament_export_include_directories(include)
-ament_export_libraries(${PROJECT_NAME}-system gz_hardware_plugins)
-
-# Install directories
-install(TARGETS ${PROJECT_NAME}-system
-  DESTINATION lib
-)
-
-pluginlib_export_plugin_description_file(gz_ros2_control gz_hardware_plugins.xml)
+pluginlib_export_plugin_description_file(gz_ros2_control tron_hardware_sim_plugins.xml)
 
 ament_package()

@@ -32,20 +32,14 @@ using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface
 // Forward declaration
 class TronHWSimPrivate;
 
-// These class must inherit `gz_ros2_control::TronHWSimInterface` which implements a
+// These class must inherit `gz_ros2_control::GazeboSimSystemInterface` which implements a
 // simulated `ros2_control` `hardware_interface::SystemInterface`.
 
-class TronHWSim : public gz_ros2_control::TronHWSimInterface
+class TronHWSim : public gz_ros2_control::GazeboSimSystemInterface
 {
 public:
   // Documentation Inherited
-  [[deprecated(
-  "Replaced by TronHWSim::on_init(const "
-  "hardware_interface::HardwareComponentInterfaceParams & params).")]]
-  CallbackReturn on_init(const hardware_interface::HardwareInfo & info) override;
-
-  // Documentation Inherited
-  CallbackReturn on_init(const hardware_interface::HardwareComponentInterfaceParams & params)
+  CallbackReturn on_init(const hardware_interface::HardwareInfo & system_info)
   override;
 
   CallbackReturn on_configure(const rclcpp_lifecycle::State & previous_state) override;

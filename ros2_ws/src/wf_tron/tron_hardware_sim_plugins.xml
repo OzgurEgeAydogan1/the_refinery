@@ -1,5 +1,4 @@
-<library path="gz_hardware_plugins">
-  <!-- https://docs.ros.org/en/foxy/Tutorials/Beginner-Client-Libraries/Pluginlib.html#plugin-declaration-xml -->
+<library path="tron_hardware_sim_plugins">
   <class
     name="wf_tron/TronHWSim"
     type="wf_tron::TronHWSim"
