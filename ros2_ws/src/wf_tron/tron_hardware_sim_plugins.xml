@@ -1,0 +1,10 @@
+<library path="tron_hardware_sim_plugins">
+  <class
+    name="wf_tron/TronHWSim"
+    type="wf_tron::TronHWSim"
+    base_class_type="gz_ros2_control::GazeboSimSystemInterface">
+    <description>
+      ros2_control hardware component to be loaded by the gazebo plugin.
+    </description>
+  </class>
+</library>

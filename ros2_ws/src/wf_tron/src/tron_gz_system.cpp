@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include "gz_ros2_control/gz_system.hpp"
+#include "wf_tron/tron_gz_system.hpp"
 
 #include <gz/msgs/imu.pb.h>
 #include <gz/msgs/wrench.pb.h>
@@ -153,12 +153,12 @@ void ImuData::OnIMU(const GZ_MSGS_NAMESPACE IMU & _msg)
   this->imu_sensor_data_[9] = _msg.linear_acceleration().z();
 }
 
-class gz_ros2_control::GazeboSimSystemPrivate
+class wf_tron::TronHWSimPrivate
 {
 public:
-  GazeboSimSystemPrivate() = default;
+  TronHWSimPrivate() = default;
 
-  ~GazeboSimSystemPrivate() = default;
+  ~TronHWSimPrivate() = default;
   /// \brief Degrees od freedom.
   size_t n_dof_;
 
@@ -197,17 +197,17 @@ public:
   bool hold_joints_ = true;
 };
 
-namespace gz_ros2_control
+namespace wf_tron
 {
 
-bool GazeboSimSystem::initSim(
+bool TronHWSim::initSim(
   rclcpp::Node::SharedPtr & model_nh,
   std::map<std::string, sim::Entity> & enableJoints,
   const hardware_interface::HardwareInfo & hardware_info,
   sim::EntityComponentManager & _ecm,
   unsigned int update_rate)
 {
-  this->dataPtr = std::make_unique<GazeboSimSystemPrivate>();
+  this->dataPtr = std::make_unique<TronHWSimPrivate>();
   this->dataPtr->last_update_sim_time_ros_ = rclcpp::Time();
 
   this->nh_ = model_nh;
@@ -457,7 +457,7 @@ bool GazeboSimSystem::initSim(
   return true;
 }
 
-void GazeboSimSystem::registerSensors(
+void TronHWSim::registerSensors(
   const hardware_interface::HardwareInfo & hardware_info)
 {
   // Collect gazebo sensor handles
@@ -576,28 +576,32 @@ void GazeboSimSystem::registerSensors(
 }
 
 CallbackReturn
-GazeboSimSystem::on_init(const hardware_interface::HardwareInfo & info)
+TronHWSim::on_init(const hardware_interface::HardwareInfo & info)
 {
-  if (hardware_interface::SystemInterface::on_init(info) !=
-    CallbackReturn::SUCCESS)
-  {
+  if (hardware_interface::SystemInterface::on_init(info) != CallbackReturn::SUCCESS) {
     return CallbackReturn::ERROR;
   }
+  if (info.hardware_plugin_name.compare("gz_ros2_control/GazeboSimSystem") != 0) {
+    RCLCPP_WARN(
+      this->nh_->get_logger(),
+      "The ign_ros2_control plugin got renamed to gz_ros2_control.\n"
+      "Update the <ros2_control> tag and gazebo plugin to\n"
+      "<hardware>\n"
+      "  <plugin>gz_ros2_control/GazeboSimSystem</plugin>\n"
+      "</hardware>\n"
+      "<gazebo>\n"
+      "  <plugin filename=\"gz_ros2_control-system\""
+      "name=\"gz_ros2_control::GazeboSimROS2ControlPlugin\">\n"
+      "    ...\n"
+      "  </plugin>\n"
+      "</gazebo>"
+    );
+  }
+
   return CallbackReturn::SUCCESS;
 }
 
-CallbackReturn
-GazeboSimSystem::on_init(const hardware_interface::HardwareComponentInterfaceParams & params)
-{
-  if (hardware_interface::SystemInterface::on_init(params) !=
-    CallbackReturn::SUCCESS)
-  {
-    return CallbackReturn::ERROR;
-  }
-  return CallbackReturn::SUCCESS;
-}
-
-CallbackReturn GazeboSimSystem::on_configure(
+CallbackReturn TronHWSim::on_configure(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
   RCLCPP_INFO(
@@ -607,30 +611,30 @@ CallbackReturn GazeboSimSystem::on_configure(
 }
 
 std::vector<hardware_interface::StateInterface>
-GazeboSimSystem::export_state_interfaces()
+TronHWSim::export_state_interfaces()
 {
   return std::move(this->dataPtr->state_interfaces_);
 }
 
 std::vector<hardware_interface::CommandInterface>
-GazeboSimSystem::export_command_interfaces()
+TronHWSim::export_command_interfaces()
 {
   return std::move(this->dataPtr->command_interfaces_);
 }
 
-CallbackReturn GazeboSimSystem::on_activate(const rclcpp_lifecycle::State & previous_state)
+CallbackReturn TronHWSim::on_activate(const rclcpp_lifecycle::State & previous_state)
 {
   return CallbackReturn::SUCCESS;
   return hardware_interface::SystemInterface::on_activate(previous_state);
 }
 
-CallbackReturn GazeboSimSystem::on_deactivate(const rclcpp_lifecycle::State & previous_state)
+CallbackReturn TronHWSim::on_deactivate(const rclcpp_lifecycle::State & previous_state)
 {
   return CallbackReturn::SUCCESS;
   return hardware_interface::SystemInterface::on_deactivate(previous_state);
 }
 
-hardware_interface::return_type GazeboSimSystem::read(
+hardware_interface::return_type TronHWSim::read(
   const rclcpp::Time & /*time*/,
   const rclcpp::Duration & /*period*/)
 {
@@ -709,7 +713,7 @@ hardware_interface::return_type GazeboSimSystem::read(
 }
 
 hardware_interface::return_type
-GazeboSimSystem::perform_command_mode_switch(
+TronHWSim::perform_command_mode_switch(
   const std::vector<std::string> & start_interfaces,
   const std::vector<std::string> & stop_interfaces)
 {
@@ -755,7 +759,7 @@ GazeboSimSystem::perform_command_mode_switch(
   return hardware_interface::return_type::OK;
 }
 
-hardware_interface::return_type GazeboSimSystem::write(
+hardware_interface::return_type TronHWSim::write(
   const rclcpp::Time & /*time*/,
   const rclcpp::Duration & /*period*/)
 {
@@ -765,9 +769,19 @@ hardware_interface::return_type GazeboSimSystem::write(
     }
 
     if (this->dataPtr->joints_[i].joint_control_method & VELOCITY) {
-      this->dataPtr->ecm->SetComponentData<sim::components::JointVelocityCmd>(
-        this->dataPtr->joints_[i].sim_joint,
-        {this->dataPtr->joints_[i].joint_velocity_cmd});
+      if (!this->dataPtr->ecm->Component<sim::components::JointVelocityCmd>(
+          this->dataPtr->joints_[i].sim_joint))
+      {
+        this->dataPtr->ecm->CreateComponent(
+          this->dataPtr->joints_[i].sim_joint,
+          sim::components::JointVelocityCmd({0}));
+      } else {
+        const auto jointVelCmd =
+          this->dataPtr->ecm->Component<sim::components::JointVelocityCmd>(
+          this->dataPtr->joints_[i].sim_joint);
+        *jointVelCmd = sim::components::JointVelocityCmd(
+          {this->dataPtr->joints_[i].joint_velocity_cmd});
+      }
     } else if (this->dataPtr->joints_[i].joint_control_method & POSITION) {
       // Get error in position
       double error;
@@ -852,8 +866,8 @@ hardware_interface::return_type GazeboSimSystem::write(
 
   return hardware_interface::return_type::OK;
 }
-}  // namespace gz_ros2_control
+}  // namespace wf_tron
 
 #include "pluginlib/class_list_macros.hpp"  // NOLINT
 PLUGINLIB_EXPORT_CLASS(
-  gz_ros2_control::GazeboSimSystem, gz_ros2_control::GazeboSimSystemInterface)
+  wf_tron::TronHWSim, gz_ros2_control::GazeboSimSystemInterface)

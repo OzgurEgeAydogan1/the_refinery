@@ -25,27 +25,21 @@
 #include "rclcpp_lifecycle/state.hpp"
 #include "rclcpp_lifecycle/node_interfaces/lifecycle_node_interface.hpp"
 
-namespace gz_ros2_control
+namespace wf_tron
 {
 using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn;
 
 // Forward declaration
-class GazeboSimSystemPrivate;
+class TronHWSimPrivate;
 
 // These class must inherit `gz_ros2_control::GazeboSimSystemInterface` which implements a
 // simulated `ros2_control` `hardware_interface::SystemInterface`.
 
-class GazeboSimSystem : public GazeboSimSystemInterface
+class TronHWSim : public gz_ros2_control::GazeboSimSystemInterface
 {
 public:
   // Documentation Inherited
-  [[deprecated(
-  "Replaced by GazeboSimSystem::on_init(const "
-  "hardware_interface::HardwareComponentInterfaceParams & params).")]]
-  CallbackReturn on_init(const hardware_interface::HardwareInfo & info) override;
-
-  // Documentation Inherited
-  CallbackReturn on_init(const hardware_interface::HardwareComponentInterfaceParams & params)
+  CallbackReturn on_init(const hardware_interface::HardwareInfo & system_info)
   override;
 
   CallbackReturn on_configure(const rclcpp_lifecycle::State & previous_state) override;
@@ -93,9 +87,9 @@ private:
     const hardware_interface::HardwareInfo & hardware_info);
 
   /// \brief Private data class
-  std::unique_ptr<GazeboSimSystemPrivate> dataPtr;
+  std::unique_ptr<TronHWSimPrivate> dataPtr;
 };
 
-}  // namespace gz_ros2_control
+}  // namespace wf_tron
 
 #endif  // GZ_ROS2_CONTROL__GZ_SYSTEM_HPP_
