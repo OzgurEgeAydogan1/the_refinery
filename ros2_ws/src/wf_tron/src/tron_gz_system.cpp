@@ -216,6 +216,13 @@ bool TronHWSim::initSim(
 
   motor_number = pf->getMotorNumber();
 
+  // Write the number of motors in the robotCmdBuffer_
+  robotCmdBuffer_.writeFromNonRT(limxsdk::RobotCmd(motor_number));
+
+  // Subscribe to robot command messages and write them to robotCmdBuffer_
+  pf->subscribeRobotCmdForSim([this](const limxsdk::RobotCmdConstPtr &msg)
+                              { robotCmdBuffer_.writeFromNonRT(*msg); });
+
   RCLCPP_INFO(rclcpp::get_logger("wf_tron"), "Found %d motors", motor_number);
 
   this->dataPtr = std::make_unique<TronHWSimPrivate>();
@@ -457,6 +464,7 @@ bool TronHWSim::initSim(
           this->dataPtr->joints_[j].sim_joint,
           sim::components::JointVelocityReset({initial_velocity}));
       }
+      // TODO(WH): [tron port] add Kp and Kd
     }
 
     // check if joint is actuated (has command interfaces) or passive
@@ -592,23 +600,6 @@ TronHWSim::on_init(const hardware_interface::HardwareInfo & info)
   if (hardware_interface::SystemInterface::on_init(info) != CallbackReturn::SUCCESS) {
     return CallbackReturn::ERROR;
   }
-  if (info.hardware_plugin_name.compare("gz_ros2_control/GazeboSimSystem") != 0) {
-    RCLCPP_WARN(
-      this->nh_->get_logger(),
-      "The ign_ros2_control plugin got renamed to gz_ros2_control.\n"
-      "Update the <ros2_control> tag and gazebo plugin to\n"
-      "<hardware>\n"
-      "  <plugin>gz_ros2_control/GazeboSimSystem</plugin>\n"
-      "</hardware>\n"
-      "<gazebo>\n"
-      "  <plugin filename=\"gz_ros2_control-system\""
-      "name=\"gz_ros2_control::GazeboSimROS2ControlPlugin\">\n"
-      "    ...\n"
-      "  </plugin>\n"
-      "</gazebo>"
-    );
-  }
-
   return CallbackReturn::SUCCESS;
 }
 
@@ -646,7 +637,7 @@ CallbackReturn TronHWSim::on_deactivate(const rclcpp_lifecycle::State & previous
 }
 
 hardware_interface::return_type TronHWSim::read(
-  const rclcpp::Time & /*time*/,
+  const rclcpp::Time & /*time*/, // TODO(WH): Why are the inputs commented out?
   const rclcpp::Duration & /*period*/)
 {
   for (unsigned int i = 0; i < this->dataPtr->joints_.size(); ++i) {
@@ -720,6 +711,10 @@ hardware_interface::return_type TronHWSim::read(
     }
   }
 
+  // TODO(WH): [tron port]
+  // - publish robot state for simulation
+  // - fill in IMU sensor data
+
   return hardware_interface::return_type::OK;
 }
 
@@ -771,9 +766,12 @@ TronHWSim::perform_command_mode_switch(
 }
 
 hardware_interface::return_type TronHWSim::write(
-  const rclcpp::Time & /*time*/,
+  const rclcpp::Time & /*time*/, // TODO(WH): Why are the inputs commented out?
   const rclcpp::Duration & /*period*/)
 {
+  // TODO(WH): [tron port] need to write to robotCmdBuffer
+  // TODO(WH): find out if mimic joints are added by tron or originally there
+
   for (unsigned int i = 0; i < this->dataPtr->joints_.size(); ++i) {
     if (this->dataPtr->joints_[i].sim_joint == sim::kNullEntity) {
       continue;
@@ -877,6 +875,53 @@ hardware_interface::return_type TronHWSim::write(
 
   return hardware_interface::return_type::OK;
 }
+
+int TronHWSim::parseJointIndex(const std::string &jointName, int motor_number)
+{
+  int leg_index = 0;
+  int joint_index = 0;
+
+  if (jointName.find("L") != std::string::npos)
+  {
+    leg_index = 0;
+  }
+  else if (jointName.find("R") != std::string::npos)
+  {
+    leg_index = 1;
+  }
+  else
+  {
+    return -1;
+  }
+
+  if (jointName.find("abad") != std::string::npos)
+  {
+    joint_index = 0;
+  }
+  else if (jointName.find("hip") != std::string::npos)
+  {
+    joint_index = 1;
+  }
+  else if (jointName.find("knee") != std::string::npos)
+  {
+    joint_index = 2;
+  }
+  else if (jointName.find("wheel") != std::string::npos)
+  {
+    joint_index = 3;
+  }
+  else if (jointName.find("ankle") != std::string::npos)
+  {
+    joint_index = 3;
+  }
+  else
+  {
+    return -1;
+  }
+
+  return (leg_index * motor_number / 2 + joint_index);
+}
+
 }  // namespace wf_tron
 
 #include "pluginlib/class_list_macros.hpp"  // NOLINT

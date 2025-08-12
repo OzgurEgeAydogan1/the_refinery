@@ -24,6 +24,7 @@
 #include "gz_ros2_control/gz_system_interface.hpp"
 #include "rclcpp_lifecycle/state.hpp"
 #include "rclcpp_lifecycle/node_interfaces/lifecycle_node_interface.hpp"
+#include "realtime_tools/realtime_buffer.hpp"
 
 #include "limxsdk/pointfoot_sim.h"
 
@@ -81,6 +82,8 @@ public:
     sim::EntityComponentManager & _ecm,
     unsigned int update_rate) override;
 
+  static int parseJointIndex(const std::string &jointName, int motor_number);
+
 private:
   // Register a sensor (for now just IMUs)
   // \param[in] hardware_info hardware information where the data of
@@ -90,6 +93,8 @@ private:
 
   /// \brief Private data class
   std::unique_ptr<TronHWSimPrivate> dataPtr;
+
+  realtime_tools::RealtimeBuffer<limxsdk::RobotCmd> robotCmdBuffer_; // Real-time buffer for robot commands
 };
 
 }  // namespace wf_tron

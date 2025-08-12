@@ -11,6 +11,7 @@ find_package(ament_cmake_ros REQUIRED)
 find_package(gz_ros2_control REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(hardware_interface REQUIRED)
+find_package(realtime_tools REQUIRED)
 
 find_package(gz_sim_vendor REQUIRED)   # Vendor package
 find_package(gz-sim REQUIRED)          # The actual Gazebo Sim library
@@ -30,6 +31,7 @@ target_include_directories(tron_hardware_sim_plugins PUBLIC
 ament_target_dependencies(tron_hardware_sim_plugins
   hardware_interface
   rclcpp
+  realtime_tools
 )
 target_link_libraries(tron_hardware_sim_plugins
   gz-sim::gz-sim
@@ -79,6 +81,14 @@ if(BUILD_TESTING)
 
   # Uncomment when enabling linting
   # ament_lint_auto_find_test_dependencies()
+
+  # Add test executable
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_tron_gz_system test/test_tron_gz_system.cpp)
+  target_include_directories(test_tron_gz_system PRIVATE include)
+  target_link_libraries(test_tron_gz_system
+    wf_tron::tron_hardware_sim_plugins
+  )
 endif()
 
 ament_export_include_directories(
