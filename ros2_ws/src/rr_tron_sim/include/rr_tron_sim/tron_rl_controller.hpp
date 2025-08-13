@@ -5,17 +5,14 @@
 #ifndef _LIMX_CONTROLLER_BASE_H_
 #define _LIMX_CONTROLLER_BASE_H_
 
-#include <ros/ros.h>
-#include <controller_interface/multi_interface_controller.h>
-#include <hardware_interface/imu_sensor_interface.h>
-#include <robot_common/hardware_interface/ContactSensorInterface.h>
-#include <robot_common/hardware_interface/HybridJointInterface.h>
-#include <std_msgs/Float32MultiArray.h>
 #include <onnxruntime_cxx_api.h>
 #include <Eigen/Geometry>
-#include <geometry_msgs/Twist.h>
 
-namespace robot_controller {
+#include "rclcpp/rclcpp.hpp"
+#include "std_msgs/msg/float32_multi_array.hpp"
+#include "geometry_msgs/msg/twist.hpp"
+
+namespace tron_rl_controller {
 
 // Define scalar and vector types for Eigen
 using scalar_t = double;
@@ -51,18 +48,18 @@ struct RobotCfg {
     float damping{0.0};              // Damping parameter
     float action_scale_pos{0.0};     // Scaling factor for position action
     float action_scale_vel{0.0};     // Scaling factor for velocity action
-    int decimation{0};             // Decimation factor
+    int decimation{0};               // Decimation factor
     float user_torque_limit{0.0};    // User-defined torque limit
 
     // Print control configuration settings
     void print() {
-      ROS_INFO_STREAM("=======start ObsScales========");
-      ROS_INFO_STREAM("stiffness: " << stiffness);
-      ROS_INFO_STREAM("damping: " << damping);
-      ROS_INFO_STREAM("action_scale_pos: " << action_scale_pos);
-      ROS_INFO_STREAM("action_scale_vel: " << action_scale_vel);
-      ROS_INFO_STREAM("decimation: " << decimation);
-      ROS_INFO_STREAM("=======end ObsScales========\n");
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "=======start ObsScales========");
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "stiffness: " << stiffness);
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "damping: " << damping);
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "action_scale_pos: " << action_scale_pos);
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "action_scale_vel: " << action_scale_vel);
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "decimation: " << decimation);
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "=======end ObsScales========\n");
     }
   };
 
@@ -77,12 +74,12 @@ struct RobotCfg {
 
       // Print observation scaling parameters
       void print() {
-        ROS_INFO_STREAM("=======start ObsScales========");
-        ROS_INFO_STREAM("linVel: " << linVel);
-        ROS_INFO_STREAM("angVel: " << angVel);
-        ROS_INFO_STREAM("dofPos: " << dofPos);
-        ROS_INFO_STREAM("dofVel: " << dofVel);
-        ROS_INFO_STREAM("=======end ObsScales========\n");
+        RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "=======start ObsScales========");
+        RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "linVel: " << linVel);
+        RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "angVel: " << angVel);
+        RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "dofPos: " << dofPos);
+        RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "dofVel: " << dofVel);
+        RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "=======end ObsScales========\n");
       }
     };
 
@@ -99,11 +96,11 @@ struct RobotCfg {
 
     // Print user command scaling parameters
     void print() {
-      ROS_INFO_STREAM("=======Start User Cmd Scales========");
-      ROS_INFO_STREAM("lin_vel_x: " << linVel_x);
-      ROS_INFO_STREAM("lin_vel_y: " << linVel_y);
-      ROS_INFO_STREAM("ang_vel_yaw: " << angVel_yaw);
-      ROS_INFO_STREAM("=======End User Cmd Scales========\n");
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "=======Start User Cmd Scales========");
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "lin_vel_x: " << linVel_x);
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "lin_vel_y: " << linVel_y);
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "ang_vel_yaw: " << angVel_yaw);
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "=======End User Cmd Scales========\n");
     }
   };
 
@@ -114,10 +111,10 @@ struct RobotCfg {
     float swing_height;
     void print(const char *tag)
     {
-      ROS_INFO_STREAM("=======Start GaitCfg========");
-      ROS_INFO_STREAM("frequencies: " << frequencies);
-      ROS_INFO_STREAM("swing_height: " << swing_height);
-      ROS_INFO_STREAM("=======end GaitCfg========\n");
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "=======Start GaitCfg========");
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "frequencies: " << frequencies);
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "swing_height: " << swing_height);
+      RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "=======end GaitCfg========\n");
     }
   };
 
@@ -132,24 +129,23 @@ struct RobotCfg {
     rlCfg.obsScales.print();
     controlCfg.print();
     userCmdCfg.print();
-    ROS_INFO_STREAM("clipActions: " << rlCfg.clipActions);
-    ROS_INFO_STREAM("clipObs: " << rlCfg.clipObs);
+    RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "clipActions: " << rlCfg.clipActions);
+    RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "clipObs: " << rlCfg.clipObs);
   }
 };
 
-// Base class for controllers
-class ControllerBase
-  : public controller_interface::MultiInterfaceController<robot_common::HybridJointInterface, hardware_interface::ImuSensorInterface,
-                                                            robot_common::ContactSensorInterface> {
+// TronRLController inherited from controller_interface::ControllerInterface
+class TronRLController : public controller_interface::ControllerInterface
+{
   using tensor_element_t = float; // Type alias for tensor elements
   using matrix_t = Eigen::Matrix<scalar_t, Eigen::Dynamic, Eigen::Dynamic>; // Type alias for matrices
 
 public:
   enum class Mode : uint8_t; // Enumeration for controller modes
 
-  ControllerBase() = default; // Default constructor
+  TronRLController() = default; // Default constructor
 
-  virtual ~ControllerBase() = default; // Virtual destructor
+  virtual ~TronRLController() = default; // Virtual destructor
 
   // Enumeration for controller modes
   enum class Mode : uint8_t {

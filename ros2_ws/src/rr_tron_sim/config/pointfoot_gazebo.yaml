@@ -35,7 +35,7 @@
 
 wheelfoot_controller:
   ros__parameters:
-    type: robot_controller/WheelfootController
+    type: tron_rl_controller/TronRLController
     joints:
       - abad_L_joint
       - abad_R_joint

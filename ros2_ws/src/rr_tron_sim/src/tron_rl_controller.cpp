@@ -2,16 +2,16 @@
 //
 // © [2024] LimX Dynamics Technology Co., Ltd. All rights reserved.
 
-#include "robot_controllers/ControllerBase.h"
+#include "robot_controllers/tron_rl_controller.hpp"
 #include "pluginlib/class_list_macros.hpp"
 #include <std_msgs/Float32MultiArray.h>
 #include <angles/angles.h>
 #include <numeric>
 
-namespace robot_controller {
+namespace tron_rl_controller {
 
 // Initializes the controller.
-bool ControllerBase::init(hardware_interface::RobotHW *robot_hw, ros::NodeHandle &nh) {
+bool TronRLController::init(hardware_interface::RobotHW *robot_hw, ros::NodeHandle &nh) {
   // sim-gym compatibility
   const char* rl_value = ::getenv("RL_TYPE");
   if (rl_value && strlen(rl_value) > 0) {
@@ -24,7 +24,7 @@ bool ControllerBase::init(hardware_interface::RobotHW *robot_hw, ros::NodeHandle
     ROS_ERROR("Error: RL_TYPE %s is not supported, please choose between 'isaacgym' and 'isaaclab'.", rl_type_.c_str());
     abort();
   }
-  ROS_INFO_STREAM("Set RL_TYPE to " << rl_type_);
+  RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "Set RL_TYPE to " << rl_type_);
 
   if (!loadRLCfg()) {
     ROS_ERROR("Error in loadRLCfg");
@@ -59,14 +59,14 @@ bool ControllerBase::init(hardware_interface::RobotHW *robot_hw, ros::NodeHandle
   auto *contactInterface = robot_hw->get<robot_common::ContactSensorInterface>();
 
   // Subscribe to command velocity topic.
-  cmdVelSub_ = nh_.subscribe<geometry_msgs::Twist>("/cmd_vel", 1, &ControllerBase::cmdVelCallback, this); 
+  cmdVelSub_ = nh_.subscribe<geometry_msgs::Twist>("/cmd_vel", 1, &TronRLController::cmdVelCallback, this); 
   return true;
 }
 
 // Perform initialization when the controller starts
-void WheelfootController::starting(const ros::Time &time) {
+void TronRLController::starting(const ros::Time &time) {
   for (size_t i = 0; i < hybridJointHandles_.size(); i++) {
-    ROS_INFO_STREAM("starting hybridJointHandle: " << hybridJointHandles_[i].getPosition());
+    RCLCPP_INFO(rclcpp::get_logger("tron_rl_controller"), "starting hybridJointHandle: " << hybridJointHandles_[i].getPosition());
     defaultJointAngles_[i] = hybridJointHandles_[i].getPosition();
   }
 
@@ -78,7 +78,7 @@ void WheelfootController::starting(const ros::Time &time) {
 }
 
 // Update function called periodically
-void WheelfootController::update(const ros::Time &time, const ros::Duration &period) {
+void TronRLController::update(const ros::Time &time, const ros::Duration &period) {
   switch (mode_) {
     case Mode::STAND:
     initJointAngles_(1, 0) = -0.9;
@@ -96,7 +96,7 @@ void WheelfootController::update(const ros::Time &time, const ros::Duration &per
 }
 
 // Handle walking mode
-void WheelfootController::handleWalkMode() {
+void TronRLController::handleWalkMode() {
   TicToc dida;
   // Compute observation & actions
   if (robotCfg_.controlCfg.decimation == 0) {
@@ -150,7 +150,7 @@ void WheelfootController::handleWalkMode() {
 }
 
 // Handle standing mode
-void WheelfootController::handleStandMode() {
+void TronRLController::handleStandMode() {
   int wheel_L_idx = rl_type_ == "isaacgym" ? 3 : 6, wheel_R_idx = 7;
   if (standPercent_ < 1) {
     for (int j = 0; j < hybridJointHandles_.size(); j++) {
@@ -169,7 +169,7 @@ void WheelfootController::handleStandMode() {
   }
 }
 
-bool WheelfootController::loadModel() {
+bool TronRLController::loadModel() {
   // Load ONNX models for policy, encoder, and gait generator.
 
   std::string policyModelPath;
@@ -271,7 +271,7 @@ bool WheelfootController::loadModel() {
 }
 
 // Loads the reinforcement learning configuration.
-bool WheelfootController::loadRLCfg() {
+bool TronRLController::loadRLCfg() {
   auto &initState = robotCfg_.initState;
   WheelBipedRobotCfg::ControlCfg &controlCfg = robotCfg_.controlCfg;
   WheelBipedRobotCfg::RlCfg::ObsScales &obsScales = robotCfg_.rlCfg.obsScales;
@@ -360,7 +360,7 @@ bool WheelfootController::loadRLCfg() {
   return true;
 }
 
-void WheelfootController::computeObservation() {
+void TronRLController::computeObservation() {
   // Get IMU orientation
   Eigen::Quaterniond q_wi;
   for (size_t i = 0; i < 4; ++i) {
@@ -451,7 +451,7 @@ void WheelfootController::computeObservation() {
                  { return std::max(obsMin, std::min(obsMax, x)); });
 }
 
-void WheelfootController::computeEncoder() {
+void TronRLController::computeEncoder() {
   Ort::MemoryInfo memoryInfo = Ort::MemoryInfo::CreateCpu(OrtAllocatorType::OrtArenaAllocator,
                                                           OrtMemType::OrtMemTypeDefault);
   std::vector<Ort::Value> inputValues;
@@ -472,7 +472,7 @@ void WheelfootController::computeEncoder() {
 }
 
 // Computes actions using the policy model.
-void WheelfootController::computeActions() {
+void TronRLController::computeActions() {
   // Create input tensor object
   Ort::MemoryInfo memoryInfo = Ort::MemoryInfo::CreateCpu(OrtAllocatorType::OrtArenaAllocator,
                                                           OrtMemType::OrtMemTypeDefault);
@@ -504,7 +504,7 @@ void WheelfootController::computeActions() {
   }
 }
 
-void WheelfootController::cmdVelCallback(const geometry_msgs::TwistConstPtr &msg) {
+void TronRLController::cmdVelCallback(const geometry_msgs::TwistConstPtr &msg) {
   // Update the commands with the linear and angular velocities from the Twist message.
 
   // Set linear x velocity.
@@ -520,9 +520,4 @@ void WheelfootController::cmdVelCallback(const geometry_msgs::TwistConstPtr &msg
 } // namespace
 
 // Export the class as a plugin.
-PLUGINLIB_EXPORT_CLASS(robot_controller::WheelfootController, controller_interface::ControllerBase)
-
-
-} // namespace robot_controller
-
-PLUGINLIB_EXPORT_CLASS(robot_controller::ControllerBase, controller_interface::ControllerBase)
+PLUGINLIB_EXPORT_CLASS(tron_rl_controller::TronRLController, controller_interface::TronRLController)
