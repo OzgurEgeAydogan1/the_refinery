@@ -28,6 +28,7 @@
   <exec_depend>gz_sim_vendor</exec_depend>
 
   <!-- For Tron RL controller integration -->
+  <exec_depend>controller_manager</exec_depend>
   <exec_depend>rqt_robot_steering</exec_depend>
 
   <export>

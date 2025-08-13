@@ -12,6 +12,7 @@ find_package(gz_ros2_control REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(hardware_interface REQUIRED)
 find_package(realtime_tools REQUIRED)
+find_package(controller_manager REQUIRED)
 
 find_package(gz_sim_vendor REQUIRED)   # Vendor package
 find_package(gz-sim REQUIRED)          # The actual Gazebo Sim library
@@ -123,7 +124,7 @@ ament_target_dependencies(pointfoot_node
   hardware_interface
   realtime_tools
   pluginlib
-  # add other packages needed for pointfoot_node here
+  controller_manager
 )
 
 # target_link_libraries(pointfoot_node

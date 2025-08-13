@@ -8,7 +8,8 @@
 #include "robot_hw/RobotHW.h"
 #include <chrono>
 #include <thread>
-#include <controller_manager/controller_manager.h>
+#include "rclcpp/duration.hpp"
+#include "controller_manager/controller_manager.hpp"
 
 namespace hw {
 
@@ -22,7 +23,7 @@ class RobotHWLoop {  // NOLINT(cppcoreguidelines-special-member-functions)
    * @param nh Node-handle of a ROS node.
    * @param hardware_interface A pointer which point to hardware_interface.
    */
-  RobotHWLoop(ros::NodeHandle& nh, ros::NodeHandle& robot_hw_nh, std::shared_ptr<RobotHW> hardware_interface);
+  RobotHWLoop(rclcpp::Node::SharedPtr nh, rclcpp::Node::SharedPtr robot_hw_nh, std::shared_ptr<RobotHW> hardware_interface);
 
   ~RobotHWLoop();
 
@@ -35,13 +36,13 @@ class RobotHWLoop {  // NOLINT(cppcoreguidelines-special-member-functions)
    */
   void Update();
 
-  void StartControlLoop(ros::NodeHandle& nh);
+  void StartControlLoop(rclcpp::Node::SharedPtr nh);
 
  protected:
   double cycleTimeErrorThreshold_, loopHz_;
   std::thread loopThread_;
   std::atomic_bool loopRunning_;
-  ros::Duration elapsedTime_;
+  rclcpp::Duration elapsedTime_;
   Clock::time_point lastTime_;
   std::shared_ptr<controller_manager::ControllerManager> controllerManager_;
   std::shared_ptr<RobotHW> hardwareInterface_;

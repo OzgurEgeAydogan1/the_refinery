@@ -2,17 +2,17 @@
 //
 // © [2024] LimX Dynamics Technology Co., Ltd. All rights reserved.
 
-#include <ros/ros.h>
+#include "rclcpp/rclcpp.hpp"
 #include "robot_hw/RobotHWLoop.h"
 
 namespace hw {
 // Constructor for the RobotHWLoop class
-RobotHWLoop::RobotHWLoop(ros::NodeHandle &nh, ros::NodeHandle &robot_hw_nh, std::shared_ptr<RobotHW> hardware_interface)
-    : hardwareInterface_(std::move(hardware_interface)), loopRunning_(true) {
-  controllerManager_.reset(new controller_manager::ControllerManager(hardwareInterface_.get(), robot_hw_nh));
+RobotHWLoop::RobotHWLoop(rclcpp::Node::SharedPtr nh, rclcpp::Node::SharedPtr robot_hw_nh, std::shared_ptr<RobotHW> hardware_interface)
+  : hardwareInterface_(std::move(hardware_interface)), loopRunning_(true) {
+  controllerManager_ = std::make_shared<controller_manager::ControllerManager>(hardwareInterface_.get(), robot_hw_nh);
 }
 
-void RobotHWLoop::StartControlLoop(ros::NodeHandle& nh) {
+void RobotHWLoop::StartControlLoop(rclcpp::Node::SharedPtr nh) {
 
   std::string controller_name;
 
@@ -20,26 +20,19 @@ void RobotHWLoop::StartControlLoop(ros::NodeHandle& nh) {
   if (value && strlen(value) > 0) {
     robot_type_ = std::string(value);
   } else {
-    ROS_ERROR("Error: Please set the ROBOT_TYPE using 'export ROBOT_TYPE=<robot_type>'.");
+    RCLCPP_ERROR(nh->get_logger(), "Error: Please set the ROBOT_TYPE using 'export ROBOT_TYPE=<robot_type>'.");
     abort();
   }
 
   // Determine the specific robot configuration based on the robot type
-  is_point_foot_ = (robot_type_.find("PF") != std::string::npos);
   is_wheel_foot_ = (robot_type_.find("WF") != std::string::npos);
-  is_sole_foot_  = (robot_type_.find("SF") != std::string::npos);
 
-  if (is_point_foot_)
-  {
-    controller_name = "/controllers/pointfoot_controller";
-  }
   if (is_wheel_foot_)
   {
     controller_name = "/controllers/wheelfoot_controller";
-  }
-  if (is_sole_foot_)
-  {
-    controller_name = "/controllers/solefoot_controller";
+  } else {
+    RCLCPP_ERROR(nh->get_logger(), "Only wheelfoot (WF) is supported.");
+    abort();
   }
 
   std::cerr << "controller_name = " << controller_name << std::endl;

@@ -2,14 +2,14 @@
 //
 // © [2024] LimX Dynamics Technology Co., Ltd. All rights reserved.
 
-#include "ros/ros.h"
+#include "rclcpp/rclcpp.hpp"
 #include "robot_hw/RobotHWLoop.h"
 #include "robot_hw/PointfootHW.h"
 #include "limxsdk/pointfoot.h"
 
 // Main function
 int main(int argc, char **argv) {
-  ros::init(argc, argv, "pointfoot_hw");
+  rclcpp::init(argc, argv);
 
   std::string robot_ip = "127.0.0.1"; // Default robot IP address
   if (argc > 1) {
@@ -18,30 +18,25 @@ int main(int argc, char **argv) {
 
   // Initialize PointFoot instance with robot IP
   if (!limxsdk::PointFoot::getInstance()->init(robot_ip)) {
-    ROS_ERROR("Failed to connect to the robot: %s", robot_ip.c_str());
+    RCLCPP_ERROR(rclcpp::get_logger("pointfoot_hw"), "Failed to connect to the robot: %s", robot_ip.c_str());
     abort();
   } else {
-    ROS_WARN("Connect to the robot: %s", robot_ip.c_str());
+    RCLCPP_WARN(rclcpp::get_logger("pointfoot_hw"), "Connected to the robot: %s", robot_ip.c_str());
   }
 
   try {
-    ros::NodeHandle nh;
-    ros::NodeHandle robot_hw_nh("~");
+    auto nh = std::make_shared<rclcpp::Node>("pointfoot_hw");
 
     // Create and initialize PointfootHW instance
-    std::shared_ptr<hw::PointfootHW> hw = std::make_shared<hw::PointfootHW>();
-    hw->init(nh, robot_hw_nh);
+    hw->init(nh);
 
     // Create and initialize RobotHWLoop instance
     hw::RobotHWLoop loop(nh, robot_hw_nh, hw);
     loop.StartControlLoop(robot_hw_nh);
 
     // Check if Gazebo should be used
-    bool use_gazebo;
-    if (!nh.getParam("use_gazebo", use_gazebo)) {
-        ROS_WARN("Failed to get param 'use_gazebo', defaulting to false");
-        use_gazebo = false;
-    }
+    nh->declare_parameter<bool>("use_gazebo", false);
+    bool use_gazebo = nh->get_parameter("use_gazebo").as_bool();
 
     // If Gazebo is being used, start the Biped controller in a detached thread
     if (use_gazebo) {
@@ -53,9 +48,10 @@ int main(int argc, char **argv) {
     }
 
     // Start ROS event loop
-    ros::spin();
+    rclcpp::spin(nh);
+    rclcpp::shutdown();
   } catch (const std::exception &e) {
-    ROS_ERROR("Error in the hardware interface: %s", e.what());
+    RCLCPP_ERROR(rclcpp::get_logger("pointfoot_hw"), "Error in the hardware interface: %s", e.what());
     return 1;
   }
 
