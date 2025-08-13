@@ -2,7 +2,7 @@
 
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-    <xacro:include filename="$(find wf_tron)/description/xacro/transmission.xacro"/>
+    <xacro:include filename="$(find rr_tron_sim)/description/xacro/transmission.xacro"/>
 
     <xacro:macro name="leg" params="name mirror mirror_STL *origin">
 
@@ -26,7 +26,7 @@
             <visual>
                 <origin rpy="0 0 0" xyz="0 0 0"/>
                 <geometry>
-                    <mesh filename="$(find wf_tron)/description/meshes/abad_${name}_Link.STL" scale="1 1 1"/>
+                    <mesh filename="$(find rr_tron_sim)/description/meshes/abad_${name}_Link.STL" scale="1 1 1"/>
                 </geometry>
                 <material name="black"/>
             </visual>
@@ -61,7 +61,7 @@
             <visual>
                 <origin rpy="0 0 0" xyz="0 0 0"/>
                 <geometry>
-                    <mesh filename="$(find wf_tron)/description/meshes/hip_${name}_Link.STL" scale="1 1 1"/>
+                    <mesh filename="$(find rr_tron_sim)/description/meshes/hip_${name}_Link.STL" scale="1 1 1"/>
                 </geometry>
                 <material name="black"/>
             </visual>
@@ -96,7 +96,7 @@
             <visual>
                 <origin rpy="0 0 0" xyz="0 0 0"/>
                 <geometry>
-                    <mesh filename="$(find wf_tron)/description/meshes/knee_${name}_Link.STL" scale="1 1 1"/>
+                    <mesh filename="$(find rr_tron_sim)/description/meshes/knee_${name}_Link.STL" scale="1 1 1"/>
                 </geometry>
                 <material name="black"/>
             </visual>
@@ -132,7 +132,7 @@
             <visual>
                 <origin rpy="0 0 0" xyz="0 0 0"/>
                 <geometry>
-                    <mesh filename="$(find wf_tron)/description/meshes/wheel_${name}_Link.STL" scale="1 1 1"/>
+                    <mesh filename="$(find rr_tron_sim)/description/meshes/wheel_${name}_Link.STL" scale="1 1 1"/>
                 </geometry>
                 <material name="grey"/>
             </visual>

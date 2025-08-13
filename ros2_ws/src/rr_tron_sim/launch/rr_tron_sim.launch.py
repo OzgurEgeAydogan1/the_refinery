@@ -5,8 +5,8 @@
 import os
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
-from launch.actions import RegisterEventHandler
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, \
+    RegisterEventHandler, SetEnvironmentVariable
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, FindExecutable, LaunchConfiguration, \
@@ -27,10 +27,10 @@ def generate_launch_description():
             FindExecutable(name='xacro'),
             TextSubstitution(text=' '),
             PathJoinSubstitution([
-                FindPackageShare('wf_tron'),
+                FindPackageShare('rr_tron_sim'),
                 'description',
                 'xacro',
-                'wf_tron.xacro',
+                'rr_tron_sim.xacro',
             ]),
         ])
         robot_description = {
@@ -46,7 +46,7 @@ def generate_launch_description():
 
     robot_controllers = PathJoinSubstitution(
         [
-            FindPackageShare('wf_tron'),
+            FindPackageShare('rr_tron_sim'),
             'config',
             'pointfoot_gazebo.yaml',
         ]
@@ -58,7 +58,7 @@ def generate_launch_description():
         output='screen',
         arguments=[
             '-topic', 'robot_description',
-            '-name', 'wf_tron',
+            '-name', 'rr_tron_sim',
             '-allow_renaming', 'true',
             '-z', '1.0',
         ],
@@ -89,12 +89,17 @@ def generate_launch_description():
 
     # Get world file path
     world_file = os.path.join(
-        FindPackageShare('wf_tron').find('wf_tron'),
+        FindPackageShare('rr_tron_sim').find('rr_tron_sim'),
         'worlds',
         'empty_world.world'
     )
 
     ld = LaunchDescription([
+        # Environment Variables
+        SetEnvironmentVariable(
+            name='ROBOT_TYPE',
+            value='WF_TRON1A'
+        ),
         # Launch gazebo environment
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(

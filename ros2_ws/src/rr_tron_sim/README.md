@@ -1,6 +1,6 @@
-# wf_tron
+# rr_tron_sim
 
-ROS2 and Gazebo software for simulating and running the Wheeled-foot version of [Tron](https://www.limxdynamics.com/en/tron1).
+ROS2 and Gazebo software for simulating and running Refined Robotics' version of [Tron](https://www.limxdynamics.com/en/tron1) (Wheeled-foot config).
 This is just the sim software for now and will likely get refactored to support deployment on target.
 
 ## Building and running
@@ -18,12 +18,12 @@ Make sure to source the appropriate setup.sh script before working with ROS, you
 `source /opt/ros/jazzy/setup.sh`
 
 Then each time you make changes to the package, run
-`colcon build --packages-select wf_tron --symlink-install`
+`colcon build --packages-select rr_tron_sim --symlink-install`
 
 To run the Gazebo sim, source the appropriate setup.bash (or whatever shell you're using) file, e.g.
 `source $REPO_ROOT/ros2_ws/install/setup.bash`
 then launch with
-`ros2 launch wf_tron wf_tron.launch.py`
+`ros2 launch rr_tron_sim rr_tron_sim.launch.py`
 
 ### Docker + Rocker
 
@@ -31,16 +31,16 @@ First, install Docker (I recommend [Docker Engine](https://docs.docker.com/engin
 Then, install rocker (`pip install rocker` should work, you may need to use a [venv](https://docs.python.org/3/library/venv.html) which I also highly recommend)
 
 From this directory, e.g.
-`cd $REPO_ROOT/ros2_ws/src/wf_tron`
+`cd $REPO_ROOT/ros2_ws/src/rr_tron_sim`
 run
-`docker build -t wf_tron_image .`
+`docker build -t rr_tron_sim_image .`
 then
-`rocker --x11 --nvidia=auto wf_tron_image`
+`rocker --x11 --nvidia=auto rr_tron_sim_image`
 which will effectively do the same thing as the above instructions
 
 ### Sending torque commands to Tron
 
-See `config/pointfoot_gazebo.yaml`. Make sure it's in `joint_group_effort` mode, and you will need to modify the xacro in `description/xacro/wf_tron.xacro` as well.
+See `config/pointfoot_gazebo.yaml`. Make sure it's in `joint_group_effort` mode, and you will need to modify the xacro in `description/xacro/rr_tron_sim.xacro` as well.
 
 Open a new terminal, and make sure the setup file is sourced. If you're using Docker you will need to run this first (skip otherwise):
 ```
@@ -62,19 +62,19 @@ ros2 topic pub /joint_group_effort_controller/commands std_msgs/msg/Float64Multi
 
 ```
 source $REPO_ROOT/ros2_ws/install/setup.bash
-cd $REPO_ROOT/ros2_ws/src/wf_tron/test
+cd $REPO_ROOT/ros2_ws/src/rr_tron_sim/test
 pytest
 ```
 
 From `$REPO_ROOT/ros2_ws`:
 ```
-colcon test --packages-select wf_tron
+colcon test --packages-select rr_tron_sim
 colcon test-result --verbose
 ```
 
 If you are running into Flake8 errors (`pip install autopep8`):
 ```
-autopep8 --in-place --recursive src/wf_tron/
+autopep8 --in-place --recursive src/rr_tron_sim/
 ```
 
 Note: I've disabled linting for now since it was throwing irrelevant errors. Uncomment in CMakeLists.txt when ready.

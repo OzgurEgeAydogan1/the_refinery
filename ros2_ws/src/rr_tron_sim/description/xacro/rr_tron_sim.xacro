@@ -4,11 +4,11 @@
     <xacro:arg name="namespace" default="" />
     <xacro:arg name="use_gazebo" default="false"/>
     <xacro:arg name="use_support" default="false"/>
-    <xacro:include filename="$(find wf_tron)/description/xacro/const.xacro"/>
-    <xacro:include filename="$(find wf_tron)/description/xacro/materials.xacro"/>
-    <xacro:include filename="$(find wf_tron)/description/xacro/leg.xacro"/>
-    <!-- <xacro:include filename="$(find wf_tron)/description/xacro/gazebo.xacro"/> -->
-    <xacro:include filename="$(find wf_tron)/description/xacro/ros2_control_interface.xacro"/>
+    <xacro:include filename="$(find rr_tron_sim)/description/xacro/const.xacro"/>
+    <xacro:include filename="$(find rr_tron_sim)/description/xacro/materials.xacro"/>
+    <xacro:include filename="$(find rr_tron_sim)/description/xacro/leg.xacro"/>
+    <!-- <xacro:include filename="$(find rr_tron_sim)/description/xacro/gazebo.xacro"/> -->
+    <xacro:include filename="$(find rr_tron_sim)/description/xacro/ros2_control_interface.xacro"/>
 
     <!-- Rollover Protection mode will add an additional stick on the top, use "true" or "false" to switch it. -->
     <xacro:property name="rolloverProtection" value="false"/>
@@ -27,7 +27,7 @@
         <visual>
             <origin rpy="0 0 0" xyz="0 0 0"/>
             <geometry>
-                <mesh filename="$(find wf_tron)/description/meshes/base_Link.STL" scale="1 1 1"/>
+                <mesh filename="$(find rr_tron_sim)/description/meshes/base_Link.STL" scale="1 1 1"/>
             </geometry>
             <material name="orange"/>
         </visual>
@@ -85,7 +85,7 @@
 
     <ros2_control name="GazeboSimSystem" type="system">
         <hardware>
-            <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+            <plugin>rr_tron_sim/TronHWSim</plugin>
         </hardware>
 
         <xacro:macro name="joint" params="name min_e max_e">
@@ -116,7 +116,7 @@
         <ros>
             <namespace>$(arg namespace)</namespace>
         </ros>
-        <parameters>$(find wf_tron)/config/pointfoot_gazebo.yaml</parameters>
+        <parameters>$(find rr_tron_sim)/config/pointfoot_gazebo.yaml</parameters>
         </plugin>
     </gazebo>
 

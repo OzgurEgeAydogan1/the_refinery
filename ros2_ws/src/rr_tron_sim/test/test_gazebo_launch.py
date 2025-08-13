@@ -18,8 +18,8 @@ def generate_test_description():
     launch_include = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(
-                get_package_share_directory('wf_tron'),
-                'launch/wf_tron.launch.py',
+                get_package_share_directory('rr_tron_sim'),
+                'launch/rr_tron_sim.launch.py',
             )
         ),
         launch_arguments={'gui': 'false'}.items(),
