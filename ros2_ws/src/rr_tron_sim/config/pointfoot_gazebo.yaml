@@ -32,3 +32,26 @@
 #       - wheel_L_joint
 #       - wheel_R_joint
 #     interface_name: effort
+
+wheelfoot_controller:
+  ros__parameters:
+    type: robot_controller/WheelfootController
+    joints:
+      - abad_L_joint
+      - abad_R_joint
+      - hip_L_joint
+      - hip_R_joint
+      - knee_L_joint
+      - knee_R_joint
+      - wheel_L_joint
+      - wheel_R_joint
+
+    command_interfaces:
+      - effort
+      - position
+      - velocity
+
+    state_interfaces:
+      - effort
+      - position
+      - velocity

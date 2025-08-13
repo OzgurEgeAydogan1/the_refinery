@@ -52,6 +52,13 @@ def generate_launch_description():
         ]
     )
 
+    control_node = Node(
+        package="controller_manager",
+        executable="ros2_control_node",
+        parameters=[robot_controllers],
+        output="both",
+    )
+
     gz_spawn_entity = Node(
         package='ros_gz_sim',
         executable='create',
@@ -121,6 +128,7 @@ def generate_launch_description():
         ),
         bridge,
         gz_spawn_entity,
+        control_node,
         # Launch Arguments
         DeclareLaunchArgument(
             'use_sim_time',
