@@ -26,6 +26,7 @@ RUN rosdep init && rosdep update
 WORKDIR /ros2_ws
 COPY . src/wf_tron
 
+RUN pip install --no-cache-dir -r src/wf_tron/requirements.txt
 RUN src/wf_tron/external_libs/install_sdks.sh
 
 RUN echo "source /opt/ros/jazzy/setup.bash" >> /root/.bashrc

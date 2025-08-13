@@ -1,0 +1,3 @@
+# For rqt_robot_steering plugin
+PyQt5==5.15.11
+PyYAML==6.0.2
