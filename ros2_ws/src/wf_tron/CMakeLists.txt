@@ -103,4 +103,37 @@ ament_export_targets(
 
 pluginlib_export_plugin_description_file(gz_ros2_control tron_hardware_sim_plugins.xml)
 
+# Add executable for pointfoot_node
+add_executable(pointfoot_node
+  pointfoot_node/src/pointfootNode.cpp
+  pointfoot_node/src/PointfootHW.cpp
+  pointfoot_node/src/RobotHW.cpp
+  pointfoot_node/src/RobotHWLoop.cpp
+)
+
+# Include directories for pointfoot_node executable
+target_include_directories(pointfoot_node PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/pointfoot_node
+  ${CMAKE_CURRENT_SOURCE_DIR}/include  # if needed for common headers
+)
+
+# Link against dependencies
+ament_target_dependencies(pointfoot_node
+  rclcpp
+  hardware_interface
+  realtime_tools
+  pluginlib
+  # add other packages needed for pointfoot_node here
+)
+
+# target_link_libraries(pointfoot_node
+#   # add other libs like pointfoot_sdk_lowlevel or sim if needed
+# )
+
+# Install executable
+install(TARGETS pointfoot_node
+  RUNTIME DESTINATION lib/${PROJECT_NAME}
+)
+
+
 ament_package()

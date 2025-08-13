@@ -41,13 +41,13 @@ def generate_launch_description():
     ])
 
     # robot_hw_yaml = PathJoinSubstitution([
-    #     FindPackageShare("robot_hw"),
+    #     FindPackageShare("wf_tron"),
     #     "config",
     #     "robot_hw.yaml"
     # ])
 
     # joystick_yaml = PathJoinSubstitution([
-    #     FindPackageShare("robot_hw"),
+    #     FindPackageShare("wf_tron"),
     #     "config",
     #     "joystick.yaml"
     # ])
