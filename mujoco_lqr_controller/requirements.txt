@@ -1,0 +1,9 @@
+casadi
+cvxpy
+matplotlib
+meshcat
+mujoco
+mujoco_mjx
+numpy
+pinocchio
+scipy
