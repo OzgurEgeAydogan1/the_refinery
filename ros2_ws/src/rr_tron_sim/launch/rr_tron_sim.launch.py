@@ -80,7 +80,7 @@ def generate_launch_description():
         package='controller_manager',
         executable='spawner',
         arguments=[
-            'position_forward_controller',
+            'wheelfoot_controller',
             '--param-file',
             robot_controllers,
         ],
@@ -106,6 +106,10 @@ def generate_launch_description():
         SetEnvironmentVariable(
             name='ROBOT_TYPE',
             value='WF_TRON1A'
+        ),
+        SetEnvironmentVariable(
+            name='RL_TYPE',
+            value='isaacgym'
         ),
         # Launch gazebo environment
         IncludeLaunchDescription(

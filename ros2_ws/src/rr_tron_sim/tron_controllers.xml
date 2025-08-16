@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<library path="tron_controllers">
+  <class name="robot_controller/WheelfootController" type="robot_controller::WheelfootController" base_class_type="controller_interface::ControllerInterface">
+    <description>
+      Wheelfoot controller for biped robots with reinforcement learning
+    </description>
+  </class>
+</library>
