@@ -94,6 +94,10 @@
                     <!-- <param name="min_e">${min_e}</param>
                     <param name="max_e">${max_e}</param> -->
                 </command_interface>
+                <command_interface name="velocity">
+                </command_interface>
+                <command_interface name="effort">
+                </command_interface>
                 <state_interface name="position"/>
                 <state_interface name="velocity"/>
                 <state_interface name="effort"/>

@@ -1,4 +1,4 @@
-/**/controller_manager:
+controller_manager:
   ros__parameters:
     update_rate: 100  # Hz
 
@@ -36,22 +36,181 @@
 wheelfoot_controller:
   ros__parameters:
     type: robot_controller/WheelfootController
-    joints:
-      - abad_L_joint
-      - abad_R_joint
-      - hip_L_joint
-      - hip_R_joint
-      - knee_L_joint
-      - knee_R_joint
-      - wheel_L_joint
-      - wheel_R_joint
 
-    command_interfaces:
-      - effort
-      - position
-      - velocity
+    # command_interfaces:
+    #   - effort
+    #   - position
+    #   - velocity
 
-    state_interfaces:
-      - effort
-      - position
-      - velocity
+    # state_interfaces:
+    #   - effort
+    #   - position
+    #   - velocity
+
+    joint_names_gym:
+      - "abad_L_joint"
+      - "hip_L_joint"
+      - "knee_L_joint"
+      - "wheel_L_joint"
+      - "abad_R_joint"
+      - "hip_R_joint"
+      - "knee_R_joint"
+      - "wheel_R_joint"
+
+    joint_names_lab:
+      - "abad_L_joint"
+      - "abad_R_joint"
+      - "hip_L_joint"
+      - "hip_R_joint"
+      - "knee_L_joint"
+      - "knee_R_joint"
+      - "wheel_L_joint"
+      - "wheel_R_joint"
+
+    # Flattened parameters for ROS2 compatibility
+    stand_duration: 1.0
+    loop_frequency: 100.0
+    
+    # Model file paths
+    policyFile: "/home/whitney/the_refinery/ros2_ws/src/rr_tron_sim/config/WF_TRON1A/policy/isaacgym/policy.onnx"
+    encoderFile: "/home/whitney/the_refinery/ros2_ws/src/rr_tron_sim/config/WF_TRON1A/policy/isaacgym/encoder.onnx"
+    
+    # Init state - default joint angles
+    abad_L_joint: 0.0
+    hip_L_joint: 0.0
+    knee_L_joint: 0.0
+    wheel_L_joint: 0.0
+    abad_R_joint: 0.0
+    hip_R_joint: 0.0
+    knee_R_joint: 0.0
+    wheel_R_joint: 0.0
+
+    # Control parameters
+    stiffness: 42.0
+    damping: 2.5
+    wheel_joint_damping: 0.8
+    wheel_joint_torque_limit: 40.0
+    action_scale_pos: 0.25
+    decimation: 10
+    user_torque_limit: 80.0
+
+    # Normalization - clip scales
+    clip_observations: 100.0
+    clip_actions: 100.0
+    
+    # Normalization - observation scales
+    lin_vel: 2.0
+    ang_vel: 0.25
+    dof_pos: 1.0
+    dof_vel: 0.05
+
+    # Size parameters
+    actions_size: 8
+    observations_size: 28
+    commands_size: 3
+    obs_history_length: 10
+    jointpos_idxs_gym: [0, 1, 2, 4, 5, 6]
+    jointpos_idxs_lab: [0, 1, 2, 3, 4, 5]
+    encoder_output_size: 3
+
+    # IMU orientation offset
+    roll: 0.0
+    pitch: 0.0
+    yaw: 0.0
+
+    # User command scales
+    lin_vel_x: 1.5
+    lin_vel_y: 1.0
+    ang_vel_yaw: 0.5
+
+
+    # command_interfaces:
+    #   - effort
+    #   - position
+    #   - velocity
+
+    # state_interfaces:
+    #   - effort
+    #   - position
+    #   - velocity
+
+    # # Robot hardware parameters
+    # robot_hw:
+    #   loop_frequency: 100.0
+
+    # Model file paths
+    # policyFile: "/home/whitney/the_refinery/ros2_ws/src/rr_tron_sim/config/WF_TRON1A/policy/isaacgym/policy.onnx"
+    # encoderFile: "/home/whitney/the_refinery/ros2_ws/src/rr_tron_sim/config/WF_TRON1A/policy/isaacgym/encoder.onnx"
+
+    # PointfootCfg parameters
+    # joint_names_gym:
+    #   - "abad_L_Joint"
+    #   - "hip_L_Joint"
+    #   - "knee_L_Joint"
+    #   - "wheel_L_Joint"
+    #   - "abad_R_Joint"
+    #   - "hip_R_Joint"
+    #   - "knee_R_Joint"
+    #   - "wheel_R_Joint"
+    
+    # joint_names_lab:
+    #   - "abad_L_Joint"
+    #   - "abad_R_Joint"
+    #   - "hip_L_Joint"
+    #   - "hip_R_Joint"
+    #   - "knee_L_Joint"
+    #   - "knee_R_Joint"
+    #   - "wheel_L_Joint"
+    #   - "wheel_R_Joint"
+
+    # init_state:
+    #   default_joint_angle:
+    #     abad_L_Joint: 0.0
+    #     hip_L_Joint: 0.0
+    #     knee_L_Joint: 0.0
+    #     wheel_L_Joint: 0.0
+    #     abad_R_Joint: 0.0
+    #     hip_R_Joint: 0.0
+    #     knee_R_Joint: 0.0
+    #     wheel_R_Joint: 0.0
+
+    # control:
+    #   stiffness: 42.0
+    #   damping: 2.5
+    #   wheel_joint_damping: 0.8
+    #   wheel_joint_torque_limit: 40
+    #   action_scale_pos: 0.25
+    #   decimation: 10
+    #   user_torque_limit: 80
+
+    # normalization:
+    #   clip_scales:
+    #     clip_observations: 100.0
+    #     clip_actions: 100.0
+    #   obs_scales:
+    #     lin_vel: 2.0
+    #     ang_vel: 0.25
+    #     dof_pos: 1.0
+    #     dof_vel: 0.05
+
+    # size:
+    #   actions_size: 8
+    #   observations_size: 28
+    #   commands_size: 3
+    #   obs_history_length: 10
+    #   jointpos_idxs_gym: [0, 1, 2, 4, 5, 6]
+    #   jointpos_idxs_lab: [0, 1, 2, 3, 4, 5]
+    #   encoder_output_size: 3
+
+    # stand_mode:
+    #   stand_duration: 1.0
+
+    # imu_orientation_offset:
+    #   roll: 0.0
+    #   pitch: 0.0
+    #   yaw: 0.0
+
+    # user_cmd_scales:
+    #   lin_vel_x: 1.5
+    #   lin_vel_y: 1.0
+    #   ang_vel_yaw: 0.5

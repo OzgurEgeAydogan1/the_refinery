@@ -137,14 +137,14 @@ void WheelfootController::handleStandMode() {
 bool WheelfootController::loadModel() {
   // Load ONNX models for policy, encoder, and gait generator.
 
-  std::string policyModelPath;
-  if (!get_node()->get_parameter("/policyFile", policyModelPath)) {
+  std::string policyModelPath = auto_declare<std::string>("policyFile", "");
+  if (policyModelPath.empty()) {
     RCLCPP_ERROR(get_node()->get_logger(), "Failed to retrieve policy path from the parameter server!");
     return false;
   }
 
-  std::string encoderModelPath;
-  if (!get_node()->get_parameter("/encoderFile", encoderModelPath)) {
+  std::string encoderModelPath = auto_declare<std::string>("encoderFile", "");
+  if (encoderModelPath.empty()) {
     RCLCPP_ERROR(get_node()->get_logger(), "Failed to retrieve encoder path from the parameter server!");
     return false;
   }
@@ -247,55 +247,64 @@ bool WheelfootController::loadRLCfg() {
 
   try {
     // Load parameters from ROS parameter server.
-    int error = 0;
     if (rl_type_ == "isaacgym") {
-      error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/joint_names_gym", jointNames_));
+      jointNames_ = auto_declare<std::vector<std::string>>("joint_names_gym", jointNames_);
+      RCLCPP_INFO(get_node()->get_logger(), "%s: joint_names_gym, jointNames:", get_node()->get_name());
+      for (const auto &jointName : jointNames_) {
+        RCLCPP_INFO(get_node()->get_logger(), "%s", jointName.c_str());
+      }
     }
     else {
-      error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/joint_names_lab", jointNames_));
+      jointNames_ = auto_declare<std::vector<std::string>>("joint_names_lab", jointNames_);
+      RCLCPP_INFO(get_node()->get_logger(), "%s: joint_names_lab", get_node()->get_name());
+      for (const auto &jointName : jointNames_) {
+        RCLCPP_INFO(get_node()->get_logger(), "%s", jointName.c_str());
+      }
     }
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/init_state/default_joint_angle/abad_L_Joint", initState["abad_L_Joint"]));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/init_state/default_joint_angle/hip_L_Joint", initState["hip_L_Joint"]));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/init_state/default_joint_angle/knee_L_Joint", initState["knee_L_Joint"]));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/init_state/default_joint_angle/abad_R_Joint", initState["abad_R_Joint"]));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/init_state/default_joint_angle/hip_R_Joint", initState["hip_R_Joint"]));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/init_state/default_joint_angle/knee_R_Joint", initState["knee_R_Joint"]));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/stand_mode/stand_duration", standDuration_));
-    error += static_cast<int>(!get_node()->get_parameter("/robot_hw/loop_frequency", loopFrequency_));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/control/stiffness", controlCfg.stiffness));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/control/damping", controlCfg.damping));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/control/action_scale_pos", controlCfg.action_scale_pos));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/control/decimation", controlCfg.decimation));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/control/user_torque_limit", controlCfg.user_torque_limit));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/normalization/clip_scales/clip_observations", robotCfg_.rlCfg.clipObs));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/normalization/clip_scales/clip_actions", robotCfg_.rlCfg.clipActions));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/normalization/obs_scales/lin_vel", obsScales.linVel));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/normalization/obs_scales/ang_vel", obsScales.angVel));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/normalization/obs_scales/dof_pos", obsScales.dofPos));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/normalization/obs_scales/dof_vel", obsScales.dofVel));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/size/actions_size", actionsSize_));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/size/observations_size", observationSize_));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/size/obs_history_length", obsHistoryLength_));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/size/encoder_output_size", encoderOutputSize_));
+    initState["abad_L_joint"] = auto_declare<double>("abad_L_joint", initState["abad_L_joint"]);
+    RCLCPP_INFO(get_node()->get_logger(), "%s: abad_L_joint", get_node()->get_name());
+    initState["hip_L_joint"] = auto_declare<double>("hip_L_joint", initState["hip_L_joint"]);
+    initState["knee_L_joint"] = auto_declare<double>("knee_L_joint", initState["knee_L_joint"]);
+    initState["abad_R_joint"] = auto_declare<double>("abad_R_joint", initState["abad_R_joint"]);
+    initState["hip_R_joint"] = auto_declare<double>("hip_R_joint", initState["hip_R_joint"]);
+    initState["knee_R_joint"] = auto_declare<double>("knee_R_joint", initState["knee_R_joint"]);
+    standDuration_ = auto_declare<double>("stand_duration", standDuration_);
+    RCLCPP_INFO(get_node()->get_logger(), "standDuration: %f", standDuration_);
+    loopFrequency_ = auto_declare<double>("loop_frequency", loopFrequency_);
+    controlCfg.stiffness = auto_declare<double>("stiffness", controlCfg.stiffness);
+    controlCfg.damping = auto_declare<double>("damping", controlCfg.damping);
+    controlCfg.action_scale_pos = auto_declare<double>("action_scale_pos", controlCfg.action_scale_pos);
+    controlCfg.decimation = auto_declare<int>("decimation", controlCfg.decimation);
+    controlCfg.user_torque_limit = auto_declare<double>("user_torque_limit", controlCfg.user_torque_limit);
+    robotCfg_.rlCfg.clipObs = auto_declare<double>("clip_observations", robotCfg_.rlCfg.clipObs);
+    robotCfg_.rlCfg.clipActions = auto_declare<double>("clip_actions", robotCfg_.rlCfg.clipActions);
+    obsScales.linVel = auto_declare<double>("lin_vel", obsScales.linVel);
+    obsScales.angVel = auto_declare<double>("ang_vel", obsScales.angVel);
+    obsScales.dofPos = auto_declare<double>("dof_pos", obsScales.dofPos);
+    obsScales.dofVel = auto_declare<double>("dof_vel", obsScales.dofVel);
+    actionsSize_ = auto_declare<int>("actions_size", actionsSize_);
+    observationSize_ = auto_declare<int>("observations_size", observationSize_);
+    obsHistoryLength_ = auto_declare<int>("obs_history_length", obsHistoryLength_);
+    encoderOutputSize_ = auto_declare<int>("encoder_output_size", encoderOutputSize_);
 
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/imu_orientation_offset/yaw", imu_orientation_offset[0]));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/imu_orientation_offset/pitch", imu_orientation_offset[1]));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/imu_orientation_offset/roll", imu_orientation_offset[2]));
+    imu_orientation_offset[0] = auto_declare<double>("yaw", imu_orientation_offset[0]);
+    imu_orientation_offset[1] = auto_declare<double>("pitch", imu_orientation_offset[1]);
+    imu_orientation_offset[2] = auto_declare<double>("roll", imu_orientation_offset[2]);
 
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/user_cmd_scales/lin_vel_x", robotCfg_.userCmdCfg.linVel_x));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/user_cmd_scales/lin_vel_y", robotCfg_.userCmdCfg.linVel_y));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/user_cmd_scales/ang_vel_yaw", robotCfg_.userCmdCfg.angVel_yaw));
+    robotCfg_.userCmdCfg.linVel_x = auto_declare<double>("lin_vel_x", robotCfg_.userCmdCfg.linVel_x);
+    robotCfg_.userCmdCfg.linVel_y = auto_declare<double>("lin_vel_y", robotCfg_.userCmdCfg.linVel_y);
+    robotCfg_.userCmdCfg.angVel_yaw = auto_declare<double>("ang_vel_yaw", robotCfg_.userCmdCfg.angVel_yaw);
 
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/init_state/default_joint_angle/wheel_R_Joint", initState["wheel_R_Joint"]));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/init_state/default_joint_angle/wheel_L_Joint", initState["wheel_L_Joint"]));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/control/wheel_joint_damping", wheelJointDamping_));
-    error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/control/wheel_joint_torque_limit", wheelJointTorqueLimit_));
+    initState["wheel_R_joint"] = auto_declare<double>("wheel_R_joint", initState["wheel_R_joint"]);
+    initState["wheel_L_joint"] = auto_declare<double>("wheel_L_joint", initState["wheel_L_joint"]);
+    wheelJointDamping_ = auto_declare<double>("wheel_joint_damping", wheelJointDamping_);
+    wheelJointTorqueLimit_ = auto_declare<double>("wheel_joint_torque_limit", wheelJointTorqueLimit_);
     std::vector<long> jointPosIdxs_long;
     if (rl_type_ == "isaacgym") {
-      error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/size/jointpos_idxs_gym", jointPosIdxs_long));
+      jointPosIdxs_long = auto_declare<std::vector<long>>("jointpos_idxs_gym", jointPosIdxs_long);
     }
     else {
-      error += static_cast<int>(!get_node()->get_parameter("/PointfootCfg/size/jointpos_idxs_lab", jointPosIdxs_long));
+      jointPosIdxs_long = auto_declare<std::vector<long>>("jointpos_idxs_lab", jointPosIdxs_long);
     }
     // Convert long vector to int vector
     jointPosIdxs_.clear();
@@ -303,9 +312,6 @@ bool WheelfootController::loadRLCfg() {
       jointPosIdxs_.push_back(static_cast<int>(idx));
     }
     
-    if (error) {
-      RCLCPP_ERROR(get_node()->get_logger(), "Load parameters from ROS parameter server error!!!");
-    }
     if (standDuration_ <= 0.5) {
       RCLCPP_ERROR(get_node()->get_logger(), "standDuration_ must be larger than 0.5!!!");
     }
