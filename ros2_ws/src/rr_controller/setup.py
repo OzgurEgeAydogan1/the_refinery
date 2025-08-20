@@ -13,14 +13,14 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='root',
-    maintainer_email='root@todo.todo',
+    maintainer='Nick Hafner',
+    maintainer_email='nick@refinedrobotics.com',
     description='TODO: Package description',
     license='TODO: License declaration',
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'rl_py_ctrl = rr_controller.rl_py_ctrl:main'
+            'rl_py_ctrl = rr_controller.nodes.rl_py_ctrl:main'
         ],
     },
 )
