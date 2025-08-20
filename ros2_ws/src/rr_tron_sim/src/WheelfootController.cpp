@@ -168,7 +168,7 @@ bool WheelfootController::loadModel() {
   policyOutputShapes_.clear();
   for (size_t i = 0; i < policySessionPtr_->GetInputCount(); i++) {
     auto input_name = policySessionPtr_->GetInputNameAllocated(i, allocator);
-    policyInputNames_.push_back(input_name.get());
+    policyInputNames_.push_back(std::string(input_name.get()));
     policyInputShapes_.push_back(policySessionPtr_->GetInputTypeInfo(i).GetTensorTypeAndShapeInfo().GetShape());
     RCLCPP_INFO(get_node()->get_logger(), "GetInputName: %s", input_name.get());
     std::vector<int64_t> shape = policySessionPtr_->GetInputTypeInfo(i).GetTensorTypeAndShapeInfo().GetShape();
@@ -183,7 +183,7 @@ bool WheelfootController::loadModel() {
   }
   for (size_t i = 0; i < policySessionPtr_->GetOutputCount(); i++) {
     auto output_name = policySessionPtr_->GetOutputNameAllocated(i, allocator);
-    policyOutputNames_.push_back(output_name.get());
+    policyOutputNames_.push_back(std::string(output_name.get()));
     RCLCPP_INFO(get_node()->get_logger(), "GetOutputName: %s", output_name.get());
     policyOutputShapes_.push_back(policySessionPtr_->GetOutputTypeInfo(i).GetTensorTypeAndShapeInfo().GetShape());
     std::vector<int64_t> shape = policySessionPtr_->GetOutputTypeInfo(i).GetTensorTypeAndShapeInfo().GetShape();
@@ -206,7 +206,7 @@ bool WheelfootController::loadModel() {
   encoderOutputShapes_.clear();
   for (size_t i = 0; i < encoderSessionPtr_->GetInputCount(); i++) {
     auto input_name = encoderSessionPtr_->GetInputNameAllocated(i, allocator);
-    encoderInputNames_.push_back(input_name.get());
+    encoderInputNames_.push_back(std::string(input_name.get()));
     encoderInputShapes_.push_back(encoderSessionPtr_->GetInputTypeInfo(i).GetTensorTypeAndShapeInfo().GetShape());
     RCLCPP_INFO(get_node()->get_logger(), "GetInputName: %s", input_name.get());
     std::vector<int64_t> shape = encoderSessionPtr_->GetInputTypeInfo(i).GetTensorTypeAndShapeInfo().GetShape();
@@ -221,7 +221,7 @@ bool WheelfootController::loadModel() {
   }
   for (size_t i = 0; i < encoderSessionPtr_->GetOutputCount(); i++) {
     auto output_name = encoderSessionPtr_->GetOutputNameAllocated(i, allocator);
-    encoderOutputNames_.push_back(output_name.get());
+    encoderOutputNames_.push_back(std::string(output_name.get()));
     RCLCPP_INFO(get_node()->get_logger(), "GetOutputName: %s", output_name.get());
     encoderOutputShapes_.push_back(encoderSessionPtr_->GetOutputTypeInfo(i).GetTensorTypeAndShapeInfo().GetShape());
     std::vector<int64_t> shape = encoderSessionPtr_->GetOutputTypeInfo(i).GetTensorTypeAndShapeInfo().GetShape();
@@ -453,9 +453,17 @@ void WheelfootController::computeEncoder() {
                                                                     encoderInputShapes_[0].size()));
 
   Ort::RunOptions runOptions;
+  std::vector<const char*> inputNamesCStr;
+  std::vector<const char*> outputNamesCStr;
+  for (const auto& name : encoderInputNames_) {
+    inputNamesCStr.push_back(name.c_str());
+  }
+  for (const auto& name : encoderOutputNames_) {
+    outputNamesCStr.push_back(name.c_str());
+  }
   std::vector<Ort::Value> outputValues =
-      encoderSessionPtr_->Run(runOptions, encoderInputNames_.data(), inputValues.data(), 1,
-                              encoderOutputNames_.data(), 1);
+      encoderSessionPtr_->Run(runOptions, inputNamesCStr.data(), inputValues.data(), 1,
+                              outputNamesCStr.data(), 1);
   for (int i = 0; i < encoderOutputSize_; i++)
   {
       encoderOut_[i] = *(outputValues[0].GetTensorMutableData<tensor_element_t>() + i);
@@ -487,8 +495,16 @@ void WheelfootController::computeActions() {
                                                   policyInputShapes_[0].data(), policyInputShapes_[0].size()));
   // Run inference
   Ort::RunOptions runOptions;
-  std::vector<Ort::Value> outputValues = policySessionPtr_->Run(runOptions, policyInputNames_.data(),
-                                                                inputValues.data(), 1, policyOutputNames_.data(),
+  std::vector<const char*> inputNamesCStr;
+  std::vector<const char*> outputNamesCStr;
+  for (const auto& name : policyInputNames_) {
+    inputNamesCStr.push_back(name.c_str());
+  }
+  for (const auto& name : policyOutputNames_) {
+    outputNamesCStr.push_back(name.c_str());
+  }
+  std::vector<Ort::Value> outputValues = policySessionPtr_->Run(runOptions, inputNamesCStr.data(),
+                                                                inputValues.data(), 1, outputNamesCStr.data(),
                                                                 1);
 
   for (size_t i = 0; i < actionsSize_; i++) {

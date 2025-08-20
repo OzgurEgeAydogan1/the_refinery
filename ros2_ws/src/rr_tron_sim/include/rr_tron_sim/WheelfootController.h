@@ -79,13 +79,13 @@ private:
   // Names and shapes of inputs and outputs for ONNX sessions
   std::vector<std::vector<int64_t>> policyInputShapes_;
   std::vector<std::vector<int64_t>> policyOutputShapes_;
-  std::vector<const char *> policyInputNames_;
-  std::vector<const char *> policyOutputNames_;
+  std::vector<std::string> policyInputNames_;
+  std::vector<std::string> policyOutputNames_;
 
   std::vector<std::vector<int64_t>> encoderInputShapes_;
   std::vector<std::vector<int64_t>> encoderOutputShapes_;
-  std::vector<const char *> encoderInputNames_;
-  std::vector<const char *> encoderOutputNames_;
+  std::vector<std::string> encoderInputNames_;
+  std::vector<std::string> encoderOutputNames_;
 
   std::vector<tensor_element_t> proprioHistoryVector_;
   Eigen::Matrix<tensor_element_t, Eigen::Dynamic, 1> proprioHistoryBuffer_;

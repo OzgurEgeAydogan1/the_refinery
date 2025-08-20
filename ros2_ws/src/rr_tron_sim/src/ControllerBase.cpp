@@ -32,16 +32,16 @@ controller_interface::InterfaceConfiguration ControllerBase::state_interface_con
   }
   
   // Add IMU interfaces
-  config.names.push_back("limx_imu/orientation.x");
-  config.names.push_back("limx_imu/orientation.y");
-  config.names.push_back("limx_imu/orientation.z");
-  config.names.push_back("limx_imu/orientation.w");
-  config.names.push_back("limx_imu/angular_velocity.x");
-  config.names.push_back("limx_imu/angular_velocity.y");
-  config.names.push_back("limx_imu/angular_velocity.z");
-  config.names.push_back("limx_imu/linear_acceleration.x");
-  config.names.push_back("limx_imu/linear_acceleration.y");
-  config.names.push_back("limx_imu/linear_acceleration.z");
+  config.names.push_back("imu_sensor/orientation.x");
+  config.names.push_back("imu_sensor/orientation.y");
+  config.names.push_back("imu_sensor/orientation.z");
+  config.names.push_back("imu_sensor/orientation.w");
+  config.names.push_back("imu_sensor/angular_velocity.x");
+  config.names.push_back("imu_sensor/angular_velocity.y");
+  config.names.push_back("imu_sensor/angular_velocity.z");
+  config.names.push_back("imu_sensor/linear_acceleration.x");
+  config.names.push_back("imu_sensor/linear_acceleration.y");
+  config.names.push_back("imu_sensor/linear_acceleration.z");
   
   return config;
 }
@@ -149,9 +149,9 @@ controller_interface::CallbackReturn ControllerBase::on_activate(const rclcpp_li
   
   // Get IMU state interfaces
   std::vector<std::string> imu_interface_names = {
-    "limx_imu/orientation.x", "limx_imu/orientation.y", "limx_imu/orientation.z", "limx_imu/orientation.w",
-    "limx_imu/angular_velocity.x", "limx_imu/angular_velocity.y", "limx_imu/angular_velocity.z",
-    "limx_imu/linear_acceleration.x", "limx_imu/linear_acceleration.y", "limx_imu/linear_acceleration.z"
+    "imu_sensor/orientation.x", "imu_sensor/orientation.y", "imu_sensor/orientation.z", "imu_sensor/orientation.w",
+    "imu_sensor/angular_velocity.x", "imu_sensor/angular_velocity.y", "imu_sensor/angular_velocity.z",
+    "imu_sensor/linear_acceleration.x", "imu_sensor/linear_acceleration.y", "imu_sensor/linear_acceleration.z"
   };
   
   for (const auto& imu_name : imu_interface_names) {

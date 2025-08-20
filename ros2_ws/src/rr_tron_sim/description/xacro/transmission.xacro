@@ -2,50 +2,43 @@
 
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
+    <!-- ROS2 transmission macro for leg joints -->
     <xacro:macro name="leg_transmission" params="name">
 
+        <!-- Abad joint transmission -->
         <transmission name="abad_${name}_joint_tran">
-            <type>transmission_interface/SimpleTransmission</type>
-            <joint name="abad_${name}_joint">
-            <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+            <plugin>transmission_interface/SimpleTransmission</plugin>
+            <actuator name="abad_${name}_joint_motor" role="actuator1"/>
+            <joint name="abad_${name}_joint" role="joint1">
+                <mechanical_reduction>1.0</mechanical_reduction>
             </joint>
-            <actuator name="abad_${name}_joint_motor">
-            <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
-            <mechanicalReduction>1</mechanicalReduction>
-            </actuator>
         </transmission>
 
+        <!-- Hip joint transmission -->
         <transmission name="hip_${name}_joint_tran">
-            <type>transmission_interface/SimpleTransmission</type>
-            <joint name="hip_${name}_joint">
-            <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+            <plugin>transmission_interface/SimpleTransmission</plugin>
+            <actuator name="hip_${name}_joint_motor" role="actuator1"/>
+            <joint name="hip_${name}_joint" role="joint1">
+                <mechanical_reduction>1.0</mechanical_reduction>
             </joint>
-            <actuator name="hip_${name}_joint_motor">
-            <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
-            <mechanicalReduction>1</mechanicalReduction>
-            </actuator>
         </transmission>
 
+        <!-- Knee joint transmission -->
         <transmission name="knee_${name}_joint_tran">
-            <type>transmission_interface/SimpleTransmission</type>
-            <joint name="knee_${name}_joint">
-            <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+            <plugin>transmission_interface/SimpleTransmission</plugin>
+            <actuator name="knee_${name}_joint_motor" role="actuator1"/>
+            <joint name="knee_${name}_joint" role="joint1">
+                <mechanical_reduction>1.0</mechanical_reduction>
             </joint>
-            <actuator name="knee_${name}_joint_motor">
-            <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
-            <mechanicalReduction>1</mechanicalReduction>
-            </actuator>
         </transmission>
 
+        <!-- Wheel joint transmission -->
         <transmission name="wheel_${name}_joint_tran">
-            <type>transmission_interface/SimpleTransmission</type>
-            <joint name="wheel_${name}_joint">
-            <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+            <plugin>transmission_interface/SimpleTransmission</plugin>
+            <actuator name="wheel_${name}_joint_motor" role="actuator1"/>
+            <joint name="wheel_${name}_joint" role="joint1">
+                <mechanical_reduction>1.0</mechanical_reduction>
             </joint>
-            <actuator name="wheel_${name}_joint_motor">
-            <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
-            <mechanicalReduction>1</mechanicalReduction>
-            </actuator>
         </transmission>
 
     </xacro:macro>

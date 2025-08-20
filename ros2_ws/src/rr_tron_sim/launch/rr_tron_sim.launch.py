@@ -139,6 +139,11 @@ def generate_launch_description():
         executable='spawner',
         arguments=['joint_state_broadcaster'],
     )
+    imu_broadcaster_spawner = Node(
+        package='controller_manager',
+        executable='spawner',
+        arguments=['imu_broadcaster', '--param-file', robot_controllers],
+    )
     tron_controller_spawner = Node(
         package='controller_manager',
         executable='spawner',
@@ -231,6 +236,7 @@ def generate_launch_description():
         ),
         bridge,
         gz_spawn_entity,
+        imu_broadcaster_spawner,
         # control_node,
         # pointfoot_hw_node,
         # rqt_robot_steering_node,

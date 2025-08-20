@@ -592,23 +592,6 @@ TronHWSim::on_init(const hardware_interface::HardwareInfo & info)
   if (hardware_interface::SystemInterface::on_init(info) != CallbackReturn::SUCCESS) {
     return CallbackReturn::ERROR;
   }
-  if (info.hardware_plugin_name.compare("gz_ros2_control/GazeboSimSystem") != 0) {
-    RCLCPP_WARN(
-      this->nh_->get_logger(),
-      "The ign_ros2_control plugin got renamed to gz_ros2_control.\n"
-      "Update the <ros2_control> tag and gazebo plugin to\n"
-      "<hardware>\n"
-      "  <plugin>gz_ros2_control/GazeboSimSystem</plugin>\n"
-      "</hardware>\n"
-      "<gazebo>\n"
-      "  <plugin filename=\"gz_ros2_control-system\""
-      "name=\"gz_ros2_control::GazeboSimROS2ControlPlugin\">\n"
-      "    ...\n"
-      "  </plugin>\n"
-      "</gazebo>"
-    );
-  }
-
   return CallbackReturn::SUCCESS;
 }
 
