@@ -40,7 +40,7 @@ COPY . src/rr_tron_sim
 RUN src/rr_tron_sim/external_libs/install_sdks.sh
 
 RUN echo "source /opt/ros/jazzy/setup.bash" >> /root/.bashrc
-RUN echo "source /ros2_ws/src/install/setup.bash" >> /root/.bashrc
+RUN echo "source /ros2_ws/install/setup.bash" >> /root/.bashrc
 
 RUN rosdep install --from-paths src --ignore-src -r -y
 
