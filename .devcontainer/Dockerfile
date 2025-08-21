@@ -38,6 +38,7 @@ RUN apt-get update && apt-get install -y \
     nano \
     wget \
     openssh-client \
+    bash-completion \
     && apt-get clean
 
 # Install ONNX Runtime C++ libraries
