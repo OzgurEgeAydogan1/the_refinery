@@ -12,7 +12,7 @@ In order to prevent any issues with dependencies / etc on your machine, we recom
 Docker lets you run _containers_, which are small virtual machines that are _isolated_ from the rest of your machine. They have their own OS, their own installed packages, their own environment variables etc. This lets us share the same development environment no matter what machine, os, or other settings individual developers have installed.
 
 ### Installation and setup
-First install Docker [_the correct way_](https://docs.docker.com/engine/install/ubuntu/).
+First install Docker [_the correct way_](https://docs.docker.com/engine/install/ubuntu/). I also recommend [managing Docker as a non-root user](https://docs.docker.com/engine/install/linux-postinstall/#manage-docker-as-a-non-root-user)
 Then, install VS-Code (or adjust instructions accordingly if you prefer a different editor).
 ```
 sudo apt update
