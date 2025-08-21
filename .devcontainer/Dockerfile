@@ -41,7 +41,8 @@ RUN apt-get update && apt-get install -y \
     bash-completion \
     && apt-get clean
 
-RUN apt-get install ros-$ROS_DISTRO-desktop-full
+RUN apt-get install -y ros-${ROS_DISTRO}-desktop \
+    && apt-get clean
 
 # Install ONNX Runtime C++ libraries
 RUN cd /tmp && \
