@@ -41,6 +41,8 @@ RUN apt-get update && apt-get install -y \
     bash-completion \
     && apt-get clean
 
+RUN apt-get install ros-$ROS_DISTRO-desktop-full
+
 # Install ONNX Runtime C++ libraries
 RUN cd /tmp && \
     wget https://github.com/microsoft/onnxruntime/releases/download/v1.16.3/onnxruntime-linux-x64-1.16.3.tgz && \
