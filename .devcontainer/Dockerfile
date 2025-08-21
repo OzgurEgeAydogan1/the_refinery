@@ -1,26 +1,31 @@
 # Development Docker container
+ARG ROS_DISTRO=jazzy
+FROM ros:${ROS_DISTRO}
+
 ARG USERNAME=USERNAME
 ARG USER_UID=1000
-ARG USER_GID=$USER_UID
-ARG ROS_DISTRO=jazzy
-
-FROM ros:$ROS_DISTRO
+ARG USER_GID=1000
 
 ENV DEBIAN_FRONTEND=noninteractive
-ENV ROS_DISTRO=$ROS_DISTRO
+ENV ROS_DISTRO=${ROS_DISTRO}
 
-# Delete user if it exists in container (e.g Ubuntu Noble: ubuntu)
-RUN if id -u $USER_UID ; then userdel `id -un $USER_UID` ; fi
+# Remove any existing user/group with those IDs
+RUN if getent passwd ${USER_UID} >/dev/null; then \
+      userdel -r -f "$(getent passwd ${USER_UID} | cut -d: -f1)"; \
+    fi && \
+    if getent group ${USER_GID} >/dev/null; then \
+      groupdel "$(getent group ${USER_GID} | cut -d: -f1)"; \
+    fi
 
 # Create the user
-RUN groupadd --gid $USER_GID $USERNAME \
-    && useradd --uid $USER_UID --gid $USER_GID -m $USERNAME \
-    #
-    # [Optional] Add sudo support. Omit if you don't need to install software after connecting.
-    && apt-get update \
+RUN groupadd --gid ${USER_GID} ${USERNAME}
+RUN useradd --uid ${USER_UID} --gid ${USER_GID} -m ${USERNAME}
+
+# Add sudo support. Omit if you don't need to install software after connecting.
+RUN apt-get update \
     && apt-get install -y sudo \
-    && echo $USERNAME ALL=\(root\) NOPASSWD:ALL > /etc/sudoers.d/$USERNAME \
-    && chmod 0440 /etc/sudoers.d/$USERNAME
+    && echo ${USERNAME} ALL=\(root\) NOPASSWD:ALL > /etc/sudoers.d/${USERNAME} \
+    && chmod 0440 /etc/sudoers.d/${USERNAME}
 RUN apt-get update && apt-get upgrade -y
 RUN apt-get install -y python3-pip
 ENV SHELL /bin/bash
@@ -43,12 +48,6 @@ RUN cd /tmp && \
     ldconfig && \
     rm -rf onnxruntime-linux-x64-1.16.3* && \
     cd /
-
-RUN src/rr_tron_sim/external_libs/install_sdks.sh
-
-RUN echo "source /home/ros2_ws/src/install/setup.bash" >> /root/.bashrc
-
-RUN rosdep install --from-paths src --ignore-src -r -y
 
 # Actively don't install on image creation in case dev is broken / etc.
 # RUN . /opt/ros/jazzy/setup.sh && . /home/ros2_ws/src/install/setup.bash && colcon build
