@@ -49,10 +49,6 @@ wheelfoot_controller:
     stand_duration: 1.0
     loop_frequency: 100.0
     
-    # Model file paths
-    policyFile: "/home/whitney/the_refinery/ros2_ws/src/rr_tron_sim/config/WF_TRON1A/policy/isaacgym/policy.onnx"
-    encoderFile: "/home/whitney/the_refinery/ros2_ws/src/rr_tron_sim/config/WF_TRON1A/policy/isaacgym/encoder.onnx"
-    
     # Init state - default joint angles
     abad_L_joint: 0.0
     hip_L_joint: 0.0

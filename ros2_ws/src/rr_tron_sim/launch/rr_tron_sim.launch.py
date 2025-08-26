@@ -5,27 +5,56 @@
 import os
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, \
-    RegisterEventHandler, SetEnvironmentVariable
-from launch.conditions import IfCondition
+from launch.actions import (
+    DeclareLaunchArgument,
+    IncludeLaunchDescription,
+    OpaqueFunction,
+    RegisterEventHandler,
+    SetEnvironmentVariable
+)
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, FindExecutable, LaunchConfiguration, \
-    PathJoinSubstitution, TextSubstitution, EnvironmentVariable
-
+from launch.substitutions import (
+    Command,
+    FindExecutable,
+    LaunchConfiguration,
+    PathJoinSubstitution,
+    TextSubstitution,
+    EnvironmentVariable
+)
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
+def get_file_paths(context):
+    """Resolve and validate model file paths based on environment variables."""
+    robot_type = EnvironmentVariable('ROBOT_TYPE', default_value='WF_TRON1A').perform(context)
+    rl_type = EnvironmentVariable('RL_TYPE', default_value='isaacgym').perform(context)
+    pkg_share = FindPackageShare('rr_tron_sim').find('rr_tron_sim')
+    
+    def get_model_path(base_path, model_type):
+        # Try RL-specific path first
+        rl_path = os.path.join(pkg_share, 'config', robot_type, 'policy', rl_type, f'{model_type}.onnx')
+        if os.path.exists(rl_path):
+            return rl_path
+        # Fall back to default path
+        return os.path.join(pkg_share, 'config', robot_type, 'policy', f'{model_type}.onnx')
+    
+    # Get and validate model paths
+    policy_file = get_model_path(pkg_share, 'policy')
+    encoder_file = get_model_path(pkg_share, 'encoder')
+    
+    for path, name in [(policy_file, 'Policy'), (encoder_file, 'Encoder')]:
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"{name} file not found at: {path}")
+    
+    return policy_file, encoder_file
+
 def generate_launch_description():
     # Launch Arguments
     use_sim_time = LaunchConfiguration('use_sim_time', default=True)
     plot = LaunchConfiguration('plot', default='false')
-    
-    # Environment Variables
-    robot_type = EnvironmentVariable('ROBOT_TYPE', default_value='WF_TRON1A')
-    rl_type = EnvironmentVariable('RL_TYPE', default_value='isaacgym')
 
     def robot_state_publisher(context):
         # Get URDF or SDF via xacro
@@ -58,69 +87,10 @@ def generate_launch_description():
         ]
     )
     
-    # # Additional configuration files
-    # controllers_config = PathJoinSubstitution([
-    #     FindPackageShare('robot_controllers'),
-    #     'config',
-    #     'controllers.yaml'
-    # ])
-    
-    # robot_params_config = PathJoinSubstitution([
-    #     FindPackageShare('robot_controllers'),
-    #     'config',
-    #     'pointfoot',
-    #     robot_type,
-    #     'params.yaml'
-    # ])
-    
-    # robot_hw_config = PathJoinSubstitution([
-    #     FindPackageShare('robot_hw'),
-    #     'config',
-    #     'robot_hw.yaml'
-    # ])
-    
-    # joystick_config = PathJoinSubstitution([
-    #     FindPackageShare('robot_hw'),
-    #     'config',
-    #     'joystick.yaml'
-    # ])
-    
-    # Policy and encoder files
-    policy_file = PathJoinSubstitution([
-        FindPackageShare('rr_tron_sim'),
-        'config',
-        robot_type,
-        'policy',
-        rl_type,
-        'policy.onnx'
+    # Get file paths using OpaqueFunction to handle context
+    file_paths = OpaqueFunction(function=lambda context: [
+        get_file_paths(context)
     ])
-    
-    encoder_file = PathJoinSubstitution([
-        FindPackageShare('rr_tron_sim'),
-        'config',
-        robot_type,
-        'policy',
-        rl_type,
-        'encoder.onnx'
-    ])
-
-    # control_node = Node(
-    #     package="controller_manager",
-    #     executable="ros2_control_node",
-    #     parameters=[
-    #         robot_controllers,
-    #         # controllers_config,
-    #         # robot_params_config,
-    #         # robot_hw_config,
-    #         # joystick_config,
-    #         {'robot_type': robot_type},
-    #         {'use_gazebo': True},
-    #         {'policyFile': policy_file},
-    #         {'encoderFile': encoder_file},
-    #         {'use_sim_time': use_sim_time}
-    #     ],
-    #     output="both",
-    # )
 
     gz_spawn_entity = Node(
         package='ros_gz_sim',
@@ -144,40 +114,44 @@ def generate_launch_description():
         executable='spawner',
         arguments=['imu_broadcaster', '--param-file', robot_controllers],
     )
-    tron_controller_spawner = Node(
-        package='controller_manager',
-        executable='spawner',
-        arguments=[
-            'wheelfoot_controller',
-            '--param-file',
-            robot_controllers,
-        ],
-    )
+    def create_controller_node(context, *args, **kwargs):
+        """Create controller node with dynamic model paths."""
+        import yaml
+        import tempfile
+        
+        # Get model paths
+        policy_file, encoder_file = get_file_paths(context)
+        
+        # Load and update config
+        config_path = os.path.join(
+            FindPackageShare('rr_tron_sim').find('rr_tron_sim'),
+            'config',
+            'pointfoot_gazebo.yaml'
+        )
+        
+        with open(config_path, 'r') as f:
+            config = yaml.safe_load(f)
+        
+        # Update model paths in config
+        if 'wheelfoot_controller' in config and 'ros__parameters' in config['wheelfoot_controller']:
+            config['wheelfoot_controller']['ros__parameters'].update({
+                'policyFile': policy_file,
+                'encoderFile': encoder_file
+            })
+        
+        # Create temporary config file
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.yaml', delete=False) as f:
+            yaml.dump(config, f)
+            temp_config_path = f.name
+        
+        return [Node(
+            package='controller_manager',
+            executable='spawner',
+            arguments=['wheelfoot_controller', '--param-file', temp_config_path],
+        )]
+    
+    tron_controller_spawner = OpaqueFunction(function=create_controller_node)
 
-    # # Hardware node (equivalent to pointfoot_hw)
-    # pointfoot_hw_node = Node(
-    #     package='robot_hw',
-    #     executable='pointfoot_node',
-    #     name='pointfoot_hw',
-    #     parameters=[
-    #         robot_hw_config,
-    #         joystick_config,
-    #         {'use_sim_time': use_sim_time}
-    #     ],
-    #     arguments=['127.0.0.1'],
-    #     output='screen',
-    #     respawn=False
-    # )
-    
-    # # RQT Robot Steering
-    # rqt_robot_steering_node = Node(
-    #     package='rqt_robot_steering',
-    #     executable='rqt_robot_steering',
-    #     name='rqt_robot_steering',
-    #     output='screen',
-    #     respawn=False
-    # )
-    
     # Bridge
     bridge = Node(
         package='ros_gz_bridge',
@@ -186,19 +160,7 @@ def generate_launch_description():
         output='screen'
     )
 
-    # # Conditional plot visualization launch
-    # plot_launch = IncludeLaunchDescription(
-    #     PythonLaunchDescriptionSource([
-    #         PathJoinSubstitution([
-    #             FindPackageShare('robot_visualization'),
-    #             'launch',
-    #             'pointfoot_plot_sim.launch.py'
-    #         ])
-    #     ]),
-    #     condition=IfCondition(plot)
-    # )
-
-    # Get world file path
+    # World file path
     world_file = os.path.join(
         FindPackageShare('rr_tron_sim').find('rr_tron_sim'),
         'worlds',
@@ -206,14 +168,14 @@ def generate_launch_description():
     )
 
     ld = LaunchDescription([
-        # Environment Variables
+        # Environment Variables with defaults
         SetEnvironmentVariable(
             name='ROBOT_TYPE',
-            value='WF_TRON1A'
+            value=os.environ.get('ROBOT_TYPE', 'WF_TRON1A')
         ),
         SetEnvironmentVariable(
             name='RL_TYPE',
-            value='isaacgym'
+            value=os.environ.get('RL_TYPE', 'isaacgym')
         ),
         # Launch gazebo environment
         IncludeLaunchDescription(
@@ -237,10 +199,6 @@ def generate_launch_description():
         bridge,
         gz_spawn_entity,
         imu_broadcaster_spawner,
-        # control_node,
-        # pointfoot_hw_node,
-        # rqt_robot_steering_node,
-        # plot_launch,
         # Launch Arguments
         DeclareLaunchArgument(
             'use_sim_time',
@@ -250,10 +208,6 @@ def generate_launch_description():
             'description_format',
             default_value='urdf',
             description='Robot description format to use, urdf or sdf'),
-        # DeclareLaunchArgument(
-        #     'plot',
-        #     default_value='false',
-        #     description='If true, launch visualization plots'),
     ])
     ld.add_action(OpaqueFunction(function=robot_state_publisher))
     return ld

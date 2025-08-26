@@ -48,6 +48,11 @@ docker exec -it [container_name] /bin/bash
 source /opt/ros/jazzy/setup.bash
 ```
 
+To read the IMU:
+```
+ros2 topic echo /imu_broadcaster/imu
+```
+
 For position control (default):
 ```
 ros2 topic pub /position_forward_controller/commands std_msgs/msg/Float64MultiArray "data: [10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0]"
