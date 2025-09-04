@@ -1,23 +1,115 @@
-/**/controller_manager:
+controller_manager:
   ros__parameters:
     update_rate: 100  # Hz
 
     joint_state_broadcaster:
       type: joint_state_broadcaster/JointStateBroadcaster
-
-/**/position_forward_controller:
+    
+imu_broadcaster:
   ros__parameters:
-    type: forward_command_controller/ForwardCommandController
-    joints:
-      - abad_L_joint
-      - abad_R_joint
-      - hip_L_joint
-      - hip_R_joint
-      - knee_L_joint
-      - knee_R_joint
-      - wheel_L_joint
-      - wheel_R_joint
-    interface_name: "position"
+    type: imu_sensor_broadcaster/IMUSensorBroadcaster
+    sensor_name: imu_sensor
+    frame_id: imu_link
+    interface_names.orientation.x: imu_sensor/orientation.x
+    interface_names.orientation.y: imu_sensor/orientation.y
+    interface_names.orientation.z: imu_sensor/orientation.z
+    interface_names.orientation.w: imu_sensor/orientation.w
+    interface_names.angular_velocity.x: imu_sensor/angular_velocity.x
+    interface_names.angular_velocity.y: imu_sensor/angular_velocity.y
+    interface_names.angular_velocity.z: imu_sensor/angular_velocity.z
+    interface_names.linear_acceleration.x: imu_sensor/linear_acceleration.x
+    interface_names.linear_acceleration.y: imu_sensor/linear_acceleration.y
+    interface_names.linear_acceleration.z: imu_sensor/linear_acceleration.z
+
+wheelfoot_controller:
+  ros__parameters:
+    type: robot_controller/WheelfootController
+
+    joint_names_gym:
+      - "abad_L_joint"
+      - "hip_L_joint"
+      - "knee_L_joint"
+      - "wheel_L_joint"
+      - "abad_R_joint"
+      - "hip_R_joint"
+      - "knee_R_joint"
+      - "wheel_R_joint"
+
+    joint_names_lab:
+      - "abad_L_joint"
+      - "abad_R_joint"
+      - "hip_L_joint"
+      - "hip_R_joint"
+      - "knee_L_joint"
+      - "knee_R_joint"
+      - "wheel_L_joint"
+      - "wheel_R_joint"
+
+    # Flattened parameters for ROS2 compatibility
+    stand_duration: 1.0
+    loop_frequency: 100.0
+    
+    # Init state - default joint angles
+    abad_L_joint: 0.0
+    hip_L_joint: 0.0
+    knee_L_joint: 0.0
+    wheel_L_joint: 0.0
+    abad_R_joint: 0.0
+    hip_R_joint: 0.0
+    knee_R_joint: 0.0
+    wheel_R_joint: 0.0
+
+    # Control parameters
+    stiffness: 42.0
+    damping: 2.5
+    wheel_joint_damping: 0.8
+    wheel_joint_torque_limit: 40.0
+    action_scale_pos: 0.25
+    decimation: 10
+    user_torque_limit: 80.0
+
+    # Normalization - clip scales
+    clip_observations: 100.0
+    clip_actions: 100.0
+    
+    # Normalization - observation scales
+    lin_vel: 2.0
+    ang_vel: 0.25
+    dof_pos: 1.0
+    dof_vel: 0.05
+
+    # Size parameters
+    actions_size: 8
+    observations_size: 28
+    commands_size: 3
+    obs_history_length: 10
+    jointpos_idxs_gym: [0, 1, 2, 4, 5, 6]
+    jointpos_idxs_lab: [0, 1, 2, 3, 4, 5]
+    encoder_output_size: 3
+
+    # IMU orientation offset
+    roll: 0.0
+    pitch: 0.0
+    yaw: 0.0
+
+    # User command scales
+    lin_vel_x: 1.5
+    lin_vel_y: 1.0
+    ang_vel_yaw: 0.5
+
+# /**/position_forward_controller:
+#   ros__parameters:
+#     type: forward_command_controller/ForwardCommandController
+#     joints:
+#       - abad_L_joint
+#       - abad_R_joint
+#       - hip_L_joint
+#       - hip_R_joint
+#       - knee_L_joint
+#       - knee_R_joint
+#       - wheel_L_joint
+#       - wheel_R_joint
+#     interface_name: "position"
 
 # /**/joint_group_effort_controller:
 #   ros__parameters:

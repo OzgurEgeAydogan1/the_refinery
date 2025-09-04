@@ -10,7 +10,18 @@ RUN apt-get update && apt-get install -y \
     git \
     vim \
     nano \
+    wget \
     && apt-get clean
+
+# Install ONNX Runtime C++ libraries
+RUN cd /tmp && \
+    wget https://github.com/microsoft/onnxruntime/releases/download/v1.16.3/onnxruntime-linux-x64-1.16.3.tgz && \
+    tar -xzf onnxruntime-linux-x64-1.16.3.tgz && \
+    cp -r onnxruntime-linux-x64-1.16.3/include/* /usr/local/include/ && \
+    cp -r onnxruntime-linux-x64-1.16.3/lib/* /usr/local/lib/ && \
+    ldconfig && \
+    rm -rf onnxruntime-linux-x64-1.16.3* && \
+    cd /
 
 RUN curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg && \
   echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(. /etc/os-release && echo $UBUNTU_CODENAME) main" | tee /etc/apt/sources.list.d/ros2.list > /dev/null && \
@@ -29,7 +40,7 @@ COPY . src/rr_tron_sim
 RUN src/rr_tron_sim/external_libs/install_sdks.sh
 
 RUN echo "source /opt/ros/jazzy/setup.bash" >> /root/.bashrc
-RUN echo "source /ros2_ws/src/install/setup.bash" >> /root/.bashrc
+RUN echo "source /ros2_ws/install/setup.bash" >> /root/.bashrc
 
 RUN rosdep install --from-paths src --ignore-src -r -y
 
