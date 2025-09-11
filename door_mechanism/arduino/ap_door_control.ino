@@ -1,5 +1,8 @@
+// NOTE: THIS MOST LIKELY WILL NOT WORK
+
 #include <WiFiS3.h>
 #include <Servo.h>
+#include <tron_constants.h>
 
 // ===== AP Config =====
 const char* apSSID = "TronArduino";

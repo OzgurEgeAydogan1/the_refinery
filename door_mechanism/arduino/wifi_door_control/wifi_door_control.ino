@@ -1,5 +1,6 @@
 #include <WiFiS3.h>
 #include <Servo.h>
+#include "tron_constants.h"
 
 // ===== WiFi Config =====
 char ssid[] = "Antler";
@@ -13,21 +14,10 @@ IPAddress dns(8, 8, 8, 8);
 
 WiFiServer server(80);
 
-// ===== Servo Pins =====
-int lockPin = 3;
-int doorRPin = 5; // Right
-int doorLPin = 6; // Left
-
 // ===== Servo Objects =====
 Servo lockServo;
 Servo doorRServo;
 Servo doorLServo;
-
-// ===== Helper function =====
-int DS3225MG_270_degreesToMicroseconds(int angle_deg) {
-  // calibrated mapping (0–250 deg → 500–2500 µs)
-  return map(angle_deg, 0, 250, 500, 2500);
-}
 
 // ===== Setup =====
 void setup() {
@@ -35,14 +25,14 @@ void setup() {
   while (!Serial);
 
   // Attach servos
-  lockServo.attach(lockPin);
-  doorRServo.attach(doorRPin);
-  doorLServo.attach(doorLPin);
+  lockServo.attach(LOCK_PIN);
+  doorRServo.attach(DOOR_R_PIN);
+  doorLServo.attach(DOOR_L_PIN);
 
   // Keep lock unlocked and doors closed from the start
-  lockServo.writeMicroseconds(DS3225MG_270_degreesToMicroseconds(180));
-  doorRServo.writeMicroseconds(DS3225MG_270_degreesToMicroseconds(90));
-  doorLServo.writeMicroseconds(DS3225MG_270_degreesToMicroseconds(0));
+  lockServo.writeMicroseconds(LOCK_UNLOCKED_US);
+  doorRServo.writeMicroseconds(DOOR_R_CLOSED_US);
+  doorLServo.writeMicroseconds(DOOR_L_CLOSED_US);
 
   // Connect to WiFi
   Serial.print("Connecting to: ");
@@ -80,12 +70,12 @@ void loop() {
         // Handle actions
         if (request.indexOf("GET /open") >= 0) {
           Serial.println(">>> ACTION: OPEN DOOR");
-          doorRServo.writeMicroseconds(DS3225MG_270_degreesToMicroseconds(0));
-          doorLServo.writeMicroseconds(DS3225MG_270_degreesToMicroseconds(90));
+          doorRServo.writeMicroseconds(DOOR_R_OPEN_US);
+          doorLServo.writeMicroseconds(DOOR_L_OPEN_US);
         } else if (request.indexOf("GET /close") >= 0) {
           Serial.println(">>> ACTION: CLOSE DOOR");
-          doorRServo.writeMicroseconds(DS3225MG_270_degreesToMicroseconds(90));
-          doorLServo.writeMicroseconds(DS3225MG_270_degreesToMicroseconds(0));
+          doorRServo.writeMicroseconds(DOOR_R_CLOSED_US);
+          doorLServo.writeMicroseconds(DOOR_L_CLOSED_US);
         }
 
         // Serve the same page every time (no redirect)
