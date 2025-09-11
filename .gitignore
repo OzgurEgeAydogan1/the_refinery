@@ -51,6 +51,7 @@ Thumbs.db
 simple_delivery_sim/cache
 
 .vscode
+venv/
 build/
 **/log/
 **/install/
